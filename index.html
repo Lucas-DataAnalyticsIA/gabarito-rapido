@@ -158,6 +158,12 @@ button.big{min-height:54px;font-size:16px;padding:0 24px}
 .lc.duv{border-color:var(--warn);background:var(--warnbg);box-shadow:0 0 0 2px var(--warn)}.lc.duv b{color:var(--warn)}
 .lleg{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}.lleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .lpop{position:absolute;z-index:30;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;width:max-content;max-width:300px}.lpop button{min-height:38px;padding:0 12px}
+#zoom{position:fixed;inset:0;z-index:90;background:rgba(4,12,22,.92);display:flex;flex-direction:column}#zoom[hidden]{display:none}
+.zbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--paper);color:var(--ink)}.zbar button{min-height:40px;padding:0 14px}.zbar #zPct{min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
+.zsc{flex:1;overflow:auto;display:grid;place-items:start center;padding:16px;touch-action:pan-x pan-y pinch-zoom}.zsc canvas{display:block;background:#fff;cursor:grab;border-radius:6px;margin:auto}
+.zhint{color:#c9d6e3;text-align:center;padding:6px}
+.zbtn{margin-top:8px;width:100%;justify-content:center;min-height:38px;font-size:14px}
+.ck:has(.rz:checked){border-color:var(--red);background:var(--badbg)}
 .gtabs{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;align-items:flex-start}
 .gtab{width:auto;border:1.5px solid var(--ink);border-collapse:collapse}
 .gtab th,.gtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
@@ -448,18 +454,40 @@ function lerFolha(src,p){
   const digit=row=>{const s=row.map(scoreId),o=s.map((v,k)=>[v,k]).sort((a,b)=>b[0]-a[0]);return o[0][0]>=T&&(o[1][0]<T||o[1][0]<o[0][0]*.55)?o[0][1]:null};
   const d1=digit(L.id[0]),d2=digit(L.id[1]);const num=d1!=null&&d2!=null?d1*10+d2:null;
   let ver=p.versoes[0].nome;if(L.ver.length){const k=digit(L.ver);ver=k==null?null:p.versoes[k].nome}
-  const prev=document.createElement('canvas');prev.width=420;prev.height=594;const pc=prev.getContext('2d'),im=pc.createImageData(420,594);
-  for(let y=0;y<594;y++)for(let x=0;x<420;x++){const[u,v]=ap(h,x/2,y/2),i=(y*420+x)*4;const xi=Math.round(u),yi=Math.round(v);const val=xi>=0&&yi>=0&&xi<G.W&&yi<G.H?G.g[yi*G.W+xi]:255;im.data[i]=im.data[i+1]=im.data[i+2]=val;im.data[i+3]=255}
-  pc.putImageData(im,0,0);
-  return{m,duv,num,ver,prev,T};
+  const ZK=5,ZW=210*ZK,ZH=297*ZK,hi=document.createElement('canvas');hi.width=ZW;hi.height=ZH;const hc=hi.getContext('2d'),im=hc.createImageData(ZW,ZH),gg=G.g,GW=G.W,GH=G.H;
+  for(let y=0;y<ZH;y++)for(let x=0;x<ZW;x++){const[u,v]=ap(h,x/ZK,y/ZK),i=(y*ZW+x)*4;let val=255;if(u>=0&&v>=0&&u<GW-1&&v<GH-1){const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,j=y0*GW+x0;val=gg[j]*(1-fx)*(1-fy)+gg[j+1]*fx*(1-fy)+gg[j+GW]*(1-fx)*fy+gg[j+GW+1]*fx*fy}im.data[i]=im.data[i+1]=im.data[i+2]=val;im.data[i+3]=255}
+  hc.putImageData(im,0,0);const prev=document.createElement('canvas');prev.width=420;prev.height=594;const pc=prev.getContext('2d');pc.imageSmoothingQuality='high';pc.drawImage(hi,0,0,420,594);
+  return{m,duv,num,ver,prev,hi,T};
 }
-function desenhaCorrecao(cv,p,r,duv){const c=cv.getContext('2d');const L=layout(p),res=corrige(p,r),v=p.versoes.find(x=>x.nome===r.v)||p.versoes[0];c.lineWidth=2.4;
+function desenhaCorrecao(cv,p,r,duv,k=2){const c=cv.getContext('2d');const L=layout(p),res=corrige(p,r),v=p.versoes.find(x=>x.nome===r.v)||p.versoes[0],u=k/2;c.lineWidth=2.4*u;
   L.q.forEach((q,i)=>{const st=res.det[i],g=LET.indexOf((v.gab[i]||'').toUpperCase());
     const col=st==='certa'||st==='anulada'?'#1d9a55':st==='branco'?'#e08a00':'#d23f31';
-    if(g>=0&&st!=='certa'){c.strokeStyle='#1d9a55';c.beginPath();c.arc(q.b[g].x*2,q.b[g].y*2,R*2+2.5,0,7);c.stroke()}
-    (r.m[i]||'').split('').forEach(l=>{const k=LET.indexOf(l);if(k<0||!q.b[k])return;c.strokeStyle=col;c.beginPath();c.arc(q.b[k].x*2,q.b[k].y*2,R*2+2.5,0,7);c.stroke()});
-    if(st==='branco'){c.fillStyle=col;c.fillRect(q.lx*2-16,q.y*2-6,4,12)}});
-  (duv||[]).forEach(d=>{const q=L.q[d.q];if(!q)return;const x0=q.b[0].x-R-1.5,x1=q.b[q.b.length-1].x+R+1.5;c.strokeStyle='#e08a00';c.lineWidth=3;c.setLineDash([6,4]);c.strokeRect(x0*2,(q.y-R-1.3)*2,(x1-x0)*2,(2*R+2.6)*2);c.setLineDash([])})}
+    if(g>=0&&st!=='certa'){c.strokeStyle='#1d9a55';c.beginPath();c.arc(q.b[g].x*k,q.b[g].y*k,(R*2+2.5)*u,0,7);c.stroke()}
+    (r.m[i]||'').split('').forEach(l=>{const kk=LET.indexOf(l);if(kk<0||!q.b[kk])return;c.strokeStyle=col;c.beginPath();c.arc(q.b[kk].x*k,q.b[kk].y*k,(R*2+2.5)*u,0,7);c.stroke()});
+    if(st==='branco'){c.fillStyle=col;c.fillRect(q.lx*k-16*u,q.y*k-6*u,4*u,12*u)}});
+  (duv||[]).forEach(d=>{const q=L.q[d.q];if(!q)return;const x0=q.b[0].x-R-1.5,x1=q.b[q.b.length-1].x+R+1.5;c.strokeStyle='#e08a00';c.lineWidth=3*u;c.setLineDash([6*u,4*u]);c.strokeRect(x0*k,(q.y-R-1.3)*k,(x1-x0)*k,(2*R+2.6)*k);c.setLineDash([])})}
+
+
+/* ============ zoom da folha lida ============ */
+const zEl=document.createElement('div');zEl.id='zoom';zEl.hidden=true;zEl.setAttribute('role','dialog');zEl.setAttribute('aria-label','Folha ampliada');document.body.appendChild(zEl);
+let zf=null,zp=null,zImg=null,zMarc=true,zz=1;
+async function abreZoom(f,p){zf=f;zp=p;zz=1;zMarc=true;zImg=null;
+  zEl.innerHTML=`<div class="zbar"><b>${esc(f.nome)}</b><div class="row" style="gap:6px"><button data-z="-" aria-label="Diminuir">−</button><span id="zPct">100%</span><button data-z="+" aria-label="Aumentar">+</button><button data-z="fit">Ajustar</button><label class="row small" style="margin:0 6px;font-weight:500"><input type="checkbox" id="zMarc" checked style="width:auto;min-height:0"> Mostrar correção</label><button data-z="x" class="pri">Fechar</button></div></div><div class="zsc" id="zSc"><canvas id="zCv"></canvas></div><div class="zhint small">Arraste para mover · roda do mouse com Ctrl ou os botões para ampliar · duplo clique amplia no ponto · Esc fecha</div>`;
+  zEl.hidden=false;document.body.style.overflow='hidden';
+  const src=f.zoom?await createImageBitmap(f.zoom):f.prev;zImg=src;desenhaZoom();ajusta();zEl.querySelector('[data-z="x"]').focus()}
+function desenhaZoom(){const cv=$('#zCv');if(!cv||!zImg)return;cv.width=zImg.width;cv.height=zImg.height;const c=cv.getContext('2d');c.drawImage(zImg,0,0);if(zMarc)desenhaCorrecao(cv,zp,{v:zf.ver,m:zf.m,d:[]},zf.duv,zImg.width/210)}
+function ajusta(){const sc=$('#zSc'),cv=$('#zCv');if(!sc||!cv)return;const base=Math.min(sc.clientWidth/cv.width,sc.clientHeight/cv.height);cv.style.width=Math.round(cv.width*base*zz)+'px';$('#zPct').textContent=Math.round(zz*100)+'%'}
+function zoomPara(n,cx,cy){const sc=$('#zSc');const r=sc.getBoundingClientRect();const px=(cx??r.width/2)+sc.scrollLeft,py=(cy??r.height/2)+sc.scrollTop,old=zz;zz=Math.max(1,Math.min(6,n));ajusta();const f=zz/old;sc.scrollLeft=px*f-(cx??r.width/2);sc.scrollTop=py*f-(cy??r.height/2)}
+function fechaZoom(){zEl.hidden=true;zEl.innerHTML='';document.body.style.overflow='';zf=null;zImg=null}
+zEl.addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(!b)return;const a=b.dataset.z;if(a==='x')fechaZoom();else if(a==='+')zoomPara(zz*1.5);else if(a==='-')zoomPara(zz/1.5);else if(a==='fit'){zz=1;ajusta()}});
+zEl.addEventListener('change',e=>{if(e.target.id==='zMarc'){zMarc=e.target.checked;desenhaZoom()}});
+zEl.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const r=$('#zSc').getBoundingClientRect();zoomPara(zz*(e.deltaY<0?1.2:1/1.2),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+zEl.addEventListener('dblclick',e=>{if(!e.target.closest('#zCv'))return;const r=$('#zSc').getBoundingClientRect();zoomPara(zz<2.5?3:1,e.clientX-r.left,e.clientY-r.top)});
+let zdrag=null;zEl.addEventListener('pointerdown',e=>{if(!e.target.closest('#zCv')||e.pointerType==='touch')return;const sc=$('#zSc');zdrag={x:e.clientX,y:e.clientY,l:sc.scrollLeft,t:sc.scrollTop};e.target.setPointerCapture(e.pointerId)});
+zEl.addEventListener('pointermove',e=>{if(!zdrag)return;const sc=$('#zSc');sc.scrollLeft=zdrag.l-(e.clientX-zdrag.x);sc.scrollTop=zdrag.t-(e.clientY-zdrag.y)});
+zEl.addEventListener('pointerup',()=>{zdrag=null});
+document.addEventListener('keydown',e=>{if(!zEl.hidden&&e.key==='Escape'){e.stopPropagation();fechaZoom()}},true);
+window.addEventListener('resize',()=>{if(!zEl.hidden)ajusta()});
 
 /* ============ PDF escaneado ============ */
 async function paginasPDF(file){await loadScript(LIB.pdfjs);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
@@ -590,7 +618,13 @@ function vTurmas(){const sub=subDe('turmas',S.turmas.length?'lista':'nova');
   <p class="small mute" style="margin:12px 0 0">Dica: no Portal, o favorito do Gabarito Rápido tem o botão “Copiar lista de alunos”, com nomes e matrículas exatos.</p></div>`;
   else if(sub==='lista')body=S.turmas.length?S.turmas.map(t=>`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(t.codigo)} <span class="mute small">· ${esc(t.nome)} · ${t.alunos.length} alunos</span></h3><div class="row"><button data-ed="${t.id}">Editar turma</button><button class="del" data-del="${t.id}">Excluir</button></div></div>
   <details style="margin-top:8px"><summary class="small">Ver alunos</summary><div class="scroll"><table class="stack"><thead><tr><th class="n">Nº</th><th>Nome</th><th>Matrícula</th></tr></thead><tbody>${t.alunos.map(a=>`<tr><td class="n">${a.n}</td><td>${esc(a.nome)}</td><td>${esc(a.mat||'—')}</td></tr>`).join('')}</tbody></table></div></details></div>`).join(''):`<div class="card">Nenhuma turma ainda. <button data-sub="turmas:nova" class="pri" style="margin-left:8px">Cadastrar nova turma</button></div>`;
-  else body=`<div class="card"><h3>Backup</h3><p class="small">Os dados (turmas, provas, gabaritos e notas) ficam só neste navegador. Baixe um backup de vez em quando — ele também serve para levar tudo para outro computador.</p><p class="small"><b>Último backup: ${quando(S.bkAt)}.</b> O sistema lembra você quando uma turma é toda corrigida, quando as notas são fechadas e quando passa uma semana sem backup.</p><p class="small mute">As fotos das respostas discursivas não entram no backup.</p><div class="row"><button class="pri" id="bkOut">Baixar backup (.json)</button><label class="btn" for="bkIn" style="margin:0">Restaurar backup</label><input type="file" id="bkIn" accept=".json,application/json" hidden></div></div>`+htmlArmz();
+  else body=`<div class="card"><h3>Backup</h3><p class="small">Os dados (turmas, provas, gabaritos e notas) ficam só neste navegador. Baixe um backup de vez em quando — ele também serve para levar tudo para outro computador.</p><p class="small"><b>Último backup: ${quando(S.bkAt)}.</b> O sistema lembra você quando uma turma é toda corrigida, quando as notas são fechadas e quando passa uma semana sem backup.</p><p class="small mute">As fotos das respostas discursivas não entram no backup.</p><div class="row"><button class="pri" id="bkOut">Baixar backup (.json)</button><label class="btn" for="bkIn" style="margin:0">Restaurar backup</label><input type="file" id="bkIn" accept=".json,application/json" hidden></div></div><div class="card" id="resetC"><h3>Novo semestre: limpar dados</h3><p class="small">Apaga o que você escolher <b>deste navegador</b>. Não dá para desfazer — baixe o backup antes, se quiser guardar uma cópia.</p>
+  <div class="chks" style="flex-direction:column;align-items:stretch">
+   <label class="ck"><input type="checkbox" class="rz" value="turmas" checked><span><b>Turmas e alunos</b> <small class="mute">(apaga também as provas dessas turmas)</small></span></label>
+   <label class="ck"><input type="checkbox" class="rz" value="provas" checked><span><b>Provas, gabaritos e notas</b></span></label>
+   <label class="ck"><input type="checkbox" class="rz" value="fotos" checked><span><b>Fotos das respostas discursivas</b></span></label>
+   <label class="ck"><input type="checkbox" class="rz" value="prefs"><span><b>Preferências</b> <small class="mute">(curso, professor, cabeçalho, dicas, tema)</small></span></label></div>
+  <div class="row" style="margin-top:14px"><button id="rzBk">Baixar backup antes</button><button class="del" id="rzGo">Limpar dados selecionados</button></div></div>`+htmlArmz();
   return `<h2>Turmas</h2>`+T+body;
 }
 function parseAlunos(txt,ord){let L=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const parts=l.split(/\t|;|\s{2,}|\s[-–]\s/).map(s=>s.trim()).filter(Boolean);let mat='',nome=l;
@@ -604,6 +638,14 @@ BIND.turmas=()=>{
   document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{const t=turma(b.dataset.ed);const card=b.closest('.card');card.insertAdjacentHTML('beforeend',`<div style="margin-top:12px"><div class="grid" style="margin-bottom:12px"><div><label>Código da turma</label><input class="edc" value="${esc(t.codigo)}"></div><div><label>Disciplina ou descrição</label><input class="edn" value="${esc(t.nome)}"></div></div><label>Alunos (matrícula; nome) — alterar a ordem muda os números da chamada</label><textarea class="edl" style="min-height:220px">${esc(t.alunos.map(a=>(a.mat?a.mat+'; ':'')+a.nome).join('\n'))}</textarea><div class="row" style="margin-top:8px"><button class="pri edok">Salvar alterações</button></div></div>`);b.remove();
     card.querySelector('.edok').onclick=()=>{const novos=parseAlunos(card.querySelector('.edl').value,false);const old=t.alunos;novos.forEach(a=>{const o=old.find(x=>(a.mat&&x.mat===a.mat)||x.nome===a.nome);if(o)a.id=o.id});if(!novos.length)return toast('A turma precisa de ao menos um aluno.');t.alunos=novos;t.codigo=card.querySelector('.edc').value.trim()||t.codigo;t.nome=card.querySelector('.edn').value.trim();delete t.demo;save();toast('Turma atualizada.');render()}});
   const bo=$('#bkOut');if(bo)bo.onclick=()=>baixaBackup();preencheArmz();
+  const rb=$('#rzBk');if(rb)rb.onclick=()=>baixaBackup();
+  const rg=$('#rzGo');if(rg)rg.onclick=async()=>{const o=new Set([...document.querySelectorAll('.rz:checked')].map(x=>x.value));if(!o.size)return toast('Marque o que deseja limpar.');
+    if(rg.dataset.ok!=='1'){rg.dataset.ok='1';rg.textContent='Confirmar: apagar definitivamente';rg.classList.add('pri');setTimeout(()=>{if(document.body.contains(rg)){rg.dataset.ok='';rg.textContent='Limpar dados selecionados';rg.classList.remove('pri')}},8000);return}
+    if(o.has('turmas')){const ids=new Set(S.turmas.map(t=>t.id));S.turmas=[];S.provas=S.provas.filter(p=>!(p.turmaIds||[p.turmaId]).some(id=>ids.has(id)))}
+    if(o.has('provas'))S.provas=[];
+    if(o.has('fotos')){Object.keys(MEMF).forEach(k=>delete MEMF[k]);const d=await IDB.open();if(d)try{d.transaction('f','readwrite').objectStore('f').clear()}catch(e){}}
+    if(o.has('prefs')){delete S.perfil;delete S.dicasVistas;delete S.dicasOff;delete S.auto;delete S.anaAll;try{localStorage.removeItem('gr_tema');localStorage.removeItem('gr_sep')}catch(e){}delete document.documentElement.dataset.theme;pintaTema()}
+    if(!S.provas.find(p=>p.id===S.cur))S.cur=S.provas[0]?S.provas[0].id:null;fila=[];S.sub={};S.ultima=null;save();toast('Dados apagados. Bom semestre!');location.hash='inicio';render()};
   const bi=$('#bkIn');if(bi)bi.onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(d.v!==1)throw 0;S=d;S.bkAt=Date.now();save();toast('Backup restaurado.');render()}catch(x){toast('Arquivo de backup inválido.')}};
 };
 
@@ -715,14 +757,14 @@ BIND.provas=()=>{const p=prova();
 /* ---- Folhas ---- */
 function vFolhas(){const p=prova();if(!p)return`<h2>Folhas-resposta</h2><div class="card">Crie uma prova primeiro.</div>`;const t=turma(p.turmaId);
   return `<h2>Folhas-resposta</h2><p class="mute">Gera um PDF A4 para imprimir. Imprima em tamanho real (100%, sem “ajustar à página”) — os quadrados pretos dos cantos são o que o leitor procura.</p>
-  <div class="card"><div class="grid"><div><label for="fModo">Tipo de folha</label><select id="fModo"><option value="nomes">Uma por aluno, com nome e nº já marcados</option><option value="branco">Em branco (o aluno marca o nº)</option></select></div>
+  <div class="card"><div class="grid"><div><label for="fModo">Tipo de folha</label><select id="fModo"><option value="nomes">Personalizadas: uma por aluno, com nome e nº já preenchidos</option><option value="branco">Sem nome: o aluno escreve o nome e marca o nº na chamada</option></select><small class="mute" id="fModoAj" style="display:block;margin-top:4px"></small></div>
   <div id="fCopW"><label for="fCop">Quantidade de folhas em branco</label><input id="fCop" type="number" min="1" max="200" value="${t?t.alunos.length+3:30}"></div>
   ${turmasDe(p).length>1?`<div id="fTurW"><label for="fTur">Turmas</label><select id="fTur"><option value="">Só a turma ${esc(t?t.codigo:'')}</option><option value="todas">Todas (${esc(codigosDe(p))}) num PDF só</option></select></div>`:''}
   ${p.versoes.length>1?`<div id="fVerW"><label for="fVer">Versão nas folhas com nome</label><select id="fVer"><option value="alt">Alternar (${p.versoes.map(v=>v.nome).join(', ')}…)</option>${p.versoes.map(v=>`<option value="${v.nome}">Todas versão ${v.nome}</option>`).join('')}<option value="">Aluno marca a versão</option></select></div>`:''}</div>
   <div class="row" style="margin-top:14px"><button class="pri" id="fGo">Gerar PDF</button><span class="small mute">${p.nQ} questões · ${p.nAlt} alternativas${t?' · turma '+esc(t.codigo)+' ('+t.alunos.length+' alunos)':''}</span></div></div>
   <div class="card"><h3>Como fica a folha</h3><canvas id="fPrev" width="420" height="594" style="width:min(100%,360px);height:auto;border:1px solid var(--line);border-radius:8px;background:#fff"></canvas></div>`}
 function previewFolha(cv,p){const c=cv.getContext('2d');const t=turma(p.turmaId);desenhaFolha(pincelCanvas(c,2),p,t&&t.alunos[0]?{a:t.alunos[0],v:p.versoes[0].nome}:null)}
-BIND.folhas=()=>{const p=prova();if(!p)return;previewFolha($('#fPrev'),p);const sync=()=>{const n=$('#fModo').value==='nomes';$('#fCopW').hidden=n;if($('#fTurW'))$('#fTurW').hidden=!n;if($('#fVerW'))$('#fVerW').hidden=!n};$('#fModo').onchange=sync;sync();
+BIND.folhas=()=>{const p=prova();if(!p)return;previewFolha($('#fPrev'),p);const sync=()=>{const n=$('#fModo').value==='nomes';$('#fModoAj').textContent=n?'Recomendado: o aluno só responde, e a folha já é ligada a ele na correção.':'Útil para cópias extras, aluno que entrou depois ou se você não tem a lista. O aluno preenche as bolinhas do seu nº na chamada (dezena e unidade), que liga a folha a ele na correção.';$('#fCopW').hidden=n;if($('#fTurW'))$('#fTurW').hidden=!n;if($('#fVerW'))$('#fVerW').hidden=!n};$('#fModo').onchange=sync;sync();
   $('#fGo').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Gerando…';try{const g=p.versoes.filter(v=>v.gab.replace(/[^A-Z]/g,'').length<p.nQ);if(g.length)toast('Aviso: o gabarito ainda está incompleto — dá para completar depois.');
     await gerarFolhas(p,$('#fModo').value,Math.max(1,Math.min(200,Number($('#fCop').value)||1)),$('#fVer')?$('#fVer').value:p.versoes[0].nome,$('#fTur')&&$('#fTur').value==='todas');avisa('Folhas geradas','Imprima em tamanho real (100%). Depois da prova, volte para corrigir.',['Ir para Corrigir','#corrigir'])}catch(x){toast(x.message||'Não foi possível gerar o PDF.')}b.disabled=false;b.textContent='Gerar PDF'}};
 
@@ -741,7 +783,8 @@ function vCorrigir(){const p=prova();if(!p)return`<h2>Corrigir</h2><div class="c
   <label class="row small" style="font-weight:500;margin-top:12px"><input type="checkbox" id="auto" style="width:auto;min-height:0" ${S.auto!==false?'checked':''}> Guardar automaticamente as leituras sem nenhuma dúvida</label>
   <p class="small mute" style="margin:4px 0 0">${feitos} de ${t?t.alunos.length:0} alunos já corrigidos.</p></div>
   ${fila.some(f=>!f.erro&&!f.salvo&&f.aid)?`<div class="row" style="justify-content:space-between;margin-bottom:14px"><span class="small">${fila.filter(f=>!f.erro&&!f.salvo&&f.aid).length} leitura(s) aguardando confirmação${fila.some(f=>!f.erro&&!f.salvo&&f.duv.length)?` — <b>${fila.filter(f=>!f.erro&&!f.salvo&&f.duv.length).length} com dúvida</b> (em amarelo) para você conferir uma a uma`:''}.</span>${fila.some(f=>!f.erro&&!f.salvo&&f.aid&&!f.duv.length)?'<button class="pri" id="salvaTudo">Confirmar as leituras sem dúvida</button>':''}</div>`:''}
-  <div id="filaBox">${fila.map((f,i)=>cardFila(f,i,p)).join('')}</div>`:`
+  ${(()=>{const tids=[...new Set(fila.map(f=>f.tid||p.turmaId))];if(tids.length<2&&turmasDe(p).length<2)return'';const fz=S.filaFiltro==='todas'?'todas':'foco';const cnt=id=>fila.filter(f=>(f.tid||p.turmaId)===id).length;return`<div class="segw"><span class="small mute">Mostrar leituras:</span><div class="seg"><button data-ff="foco" class="${fz==='foco'?'on':''}">Só a turma ${esc(t?t.codigo:'')} (${cnt(p.turmaId)})</button><button data-ff="todas" class="${fz==='todas'?'on':''}">Todas as turmas (${fila.length})</button></div></div>`})()}
+  <div id="filaBox">${fila.map((f,i)=>({f,i})).filter(({f})=>S.filaFiltro==='todas'||(f.tid||p.turmaId)===p.turmaId).map(({f,i})=>cardFila(f,i,p)).join('')||(fila.length?'<div class="card small mute">Nenhuma leitura desta turma ainda. Troque para “Todas as turmas” para ver as outras.</div>':'')}</div>`:`
   <div class="card"><h3>Digitar respostas${turmasDe(p).length>1?' · turma '+esc(t?t.codigo:''):''}</h3><p class="small mute">Para quem fez a prova sem a folha-resposta, ou para corrigir uma leitura. Use - para em branco.</p>
   <div class="grid"><div><label for="mAl">Aluno</label><select id="mAl">${t?t.alunos.map(a=>`<option value="${a.id}">${a.n}. ${esc(a.nome)}${p.res[a.id]?' ✓':''}</option>`).join(''):''}</select></div>
   ${p.versoes.length>1?`<div><label for="mVer">Versão</label><select id="mVer">${p.versoes.map(v=>`<option>${v.nome}</option>`).join('')}</select></div>`:''}
@@ -749,7 +792,7 @@ function vCorrigir(){const p=prova();if(!p)return`<h2>Corrigir</h2><div class="c
   <div class="row" style="margin-top:12px"><button class="pri" id="mOk">Guardar</button><span class="small" id="mPrev"></span></div></div>`}`}
 function cardFila(f,i,p){const t=turma(f.tid||p.turmaId);if(f.erro)return`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(f.nome)}</b><button data-fx="${i}">Remover</button></div><p class="pill p-bad" style="white-space:normal">${esc(f.erro)}</p></div>`;
   const r={v:f.ver||p.versoes[0].nome,m:f.m,d:[]},c=corrige(p,r);const al=t&&t.alunos.find(a=>a.id===f.aid);
-  return `<div class="card sheet" data-i="${i}"><div><canvas data-c="${i}" width="420" height="594" aria-label="Folha lida"></canvas></div><div>
+  return `<div class="card sheet" data-i="${i}"><div><canvas data-c="${i}" width="420" height="594" aria-label="Folha lida — clique para ampliar" title="Clique para ampliar" style="cursor:zoom-in"></canvas><button class="zbtn" data-zo="${i}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/></svg>Ampliar folha</button></div><div>
   <div class="row" style="justify-content:space-between"><b class="small mute">${esc(f.nome)}${turmasDe(p).length>1&&t?' · turma '+esc(t.codigo):''}</b>${f.salvo?'<span class="pill p-ok">Guardada</span>':'<span class="pill p-warn">Aguardando confirmação</span>'}</div>
   <div class="grid" style="margin-top:10px"><div><label>Aluno ${f.num!=null?'(nº lido: '+f.num+')':'(nº não lido)'}</label><select data-fa="${i}"><option value="">— escolha —</option>${t?t.alunos.map(a=>`<option value="${a.id}" ${a.id===f.aid?'selected':''}>${a.n}. ${esc(a.nome)}${p.res[a.id]&&a.id!==f.aid?' (já corrigido)':''}</option>`).join(''):''}</select></div>
   ${p.versoes.length>1?`<div><label>Versão ${f.verLida?'':'(não lida)'}</label><select data-fv="${i}">${p.versoes.map(v=>`<option ${v.nome===r.v?'selected':''}>${v.nome}</option>`).join('')}</select></div>`:''}</div>
@@ -769,14 +812,16 @@ async function processa(files,p){const t=turma(p.turmaId);const n0=fila.length;c
     for(const pg of pages){await new Promise(r=>setTimeout(r,20));let L;try{L=lerFolha(pg.src,p)}catch(e){L={erro:'Erro ao ler a imagem.'}}
       if(L.erro){fila.unshift({nome:pg.nome,erro:L.erro});continue}
       const al=t&&L.num!=null?t.alunos.find(a=>a.n===L.num):null;
-      const f={tid:p.turmaId,nome:pg.nome,m:L.m,duv:L.duv,num:L.num,ver:L.ver||p.versoes[0].nome,verLida:!!L.ver,aid:al?al.id:'',prev:L.prev,src:'foto',salvo:false};
+      const f={tid:p.turmaId,nome:pg.nome,m:L.m,duv:L.duv,num:L.num,ver:L.ver||p.versoes[0].nome,verLida:!!L.ver,aid:al?al.id:'',prev:L.prev,src:'foto',salvo:false};L.hi.toBlob(b=>{f.zoom=b},'image/jpeg',.88);
       if(S.auto!==false&&al&&!L.duv.length&&(L.ver||p.versoes.length===1)&&!p.res[al.id])guardar(f,p);
       fila.unshift(f)}}
   render();const novos=fila.slice(0,fila.length-n0);const err=novos.filter(f=>f.erro).length,pend=novos.filter(f=>!f.erro&&!f.salvo).length,ok=novos.filter(f=>f.salvo).length;
   const det=novos.filter(f=>!f.erro&&f.duv.length).slice(0,3).map(f=>{const tt=turma(f.tid),al=tt&&tt.alunos.find(a=>a.id===f.aid);return(al?al.nome.split(' ').slice(0,2).join(' '):f.nome)+': '+f.duv.slice(0,4).map(d=>'Q'+(d.q+1)+' '+d.t).join(', ')}).join(' · ');
   avisa(pend?'Confira antes de guardar':'Leitura concluída',ok+' guardada(s) automaticamente'+(pend?', '+pend+' para conferir':'')+(err?', '+err+' não lida(s) — veja o motivo no cartão':'')+'.'+(det?' Olhe na folha: '+det+(novos.filter(f=>!f.erro&&f.duv.length).length>3?'…':''):''),null,!!pend);if(!pend)checaTodos(p)}
 function bindFila(p){
-  fila.forEach((f,i)=>{const cv=document.querySelector(`[data-c="${i}"]`);if(cv&&f.prev){const c=cv.getContext('2d');c.drawImage(f.prev,0,0);desenhaCorrecao(cv,p,{v:f.ver,m:f.m,d:[]},f.duv)}});
+  fila.forEach((f,i)=>{const cv=document.querySelector(`[data-c="${i}"]`);if(cv&&f.prev){const c=cv.getContext('2d');c.drawImage(f.prev,0,0);desenhaCorrecao(cv,p,{v:f.ver,m:f.m,d:[]},f.duv);cv.onclick=()=>abreZoom(f,p)}});
+  document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.filaFiltro=b.dataset.ff;save();render()});
+  document.querySelectorAll('[data-zo]').forEach(b=>b.onclick=()=>abreZoom(fila[+b.dataset.zo],p));
   document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{fila.splice(+b.dataset.fx,1);render()});
   document.querySelectorAll('[data-fa]').forEach(e=>e.onchange=()=>{const f=fila[e.dataset.fa];f.aid=e.value;f.salvo=false;render()});
   document.querySelectorAll('[data-fv]').forEach(e=>e.onchange=()=>{const f=fila[e.dataset.fv];f.ver=e.value;f.salvo=false;render()});
