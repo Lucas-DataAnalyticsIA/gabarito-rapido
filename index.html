@@ -134,6 +134,10 @@ tr.sel td{background:var(--blue2)}
 .tfoco{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--blue2)}.tfoco select{width:auto;min-height:40px}.tfoco span:first-child{font-weight:600}
 .segw{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .meter{margin-top:14px}.mlab{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:6px}.mlab .n{margin-left:auto;font-variant-numeric:tabular-nums;font-size:14px}.bar.big{height:14px}
+.npv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:24px;align-items:start}
+.npvf{position:sticky;top:96px}.npvf canvas{display:block;margin-bottom:2px;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:var(--shadow);cursor:zoom-in}
+.npvf canvas.big{position:fixed;inset:20px;margin:auto;width:auto;height:calc(100vh - 40px);max-width:calc(100vw - 40px);z-index:70;cursor:zoom-out;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+@media(max-width:860px){.npv{grid-template-columns:minmax(0,1fr)}.npvf{position:static;max-width:320px}}
 .gtabs{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;align-items:flex-start}
 .gtab{width:auto;border:1.5px solid var(--ink);border-collapse:collapse}
 .gtab th,.gtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
@@ -596,10 +600,10 @@ function vProva(){const p=prova();
   let sub=subDe('provas',S.provas.length?'lista':'nova');if(sub==='editar'&&!p)sub='lista';
   const T=tiles('provas',[['nova','add','Criar prova','Parcial 1, 2, 3 ou institucional · uma ou várias turmas'],['lista','doc','Provas adicionadas ('+S.provas.length+')','Clique em Abrir para editar']],sub==='editar'?'lista':sub);
   const TIPOS=[['nota1','Parcial 1'],['nota2','Parcial 2'],['nota3','Parcial 3'],['notaInstitucional','Institucional']];
-  const novo=`<div class="card"><h3>Nova prova</h3><div class="grid">
+  const novo=`<div class="card"><h3>Nova prova</h3><div class="npv"><div><div class="grid">
    <div><label for="nTipo">Tipo de avaliação</label><select id="nTipo">${TIPOS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
    <div style="grid-column:1/-1"><label>Turmas que farão esta prova</label><div class="chks">${S.turmas.map((t,i)=>`<label class="ck"><input type="checkbox" class="nTurC" value="${t.id}" ${i===S.turmas.length-1?'checked':''}><span><b>${esc(t.codigo)}</b> <small class="mute">${t.alunos.length} alunos</small></span></label>`).join('')}</div></div>
-   <div style="grid-column:span 2"><label for="nTit">Título na folha</label><input id="nTit" value="Primeira Avaliação parcial"></div>
+   <div style="grid-column:span 2"><label for="nTit">Título impresso na folha-resposta</label><input id="nTit" value="Primeira Avaliação parcial"><small class="mute" style="display:block;margin-top:4px">É o nome da avaliação que aparece no cabeçalho da folha que o aluno preenche — veja ao lado.</small></div>
    <div><label for="nDis">Disciplina</label><input id="nDis" placeholder="ex.: Saúde, Ciência e Profissão"></div>
    <div><label for="nQ">Questões objetivas</label><input id="nQ" type="number" min="1" max="60" value="10"></div>
    <div><label for="nAlt">Alternativas</label><select id="nAlt"><option>4</option><option selected>5</option></select></div>
@@ -607,13 +611,14 @@ function vProva(){const p=prova();
    <div><label for="nDq">Questões discursivas</label><input id="nDq" type="number" min="0" max="10" value="2"></div>
    <div><label for="nDv">Valor de cada discursiva</label><input id="nDv" type="number" step="0.1" min="0" max="10" value="1"></div>
    ${S.provas.length?`<div style="grid-column:span 2"><label for="nBase">Copiar gabarito e configurações de</label><select id="nBase"><option value="">— nenhuma (prova nova) —</option>${S.provas.map(x=>{const tt=turma(x.turmaId);return`<option value="${x.id}">${esc(x.titulo)}${tt?' · '+esc(tt.codigo):''}</option>`}).join('')}</select></div>`:''}
-  </div><p class="small mute" style="margin:10px 0 0" id="nTot"></p><div class="row" style="margin-top:12px"><button class="pri" id="nAdd">Criar prova</button></div></div>`;
+  </div><p class="small mute" style="margin:10px 0 0" id="nTot"></p><div class="row" style="margin-top:12px"><button class="pri" id="nAdd">Criar prova</button></div></div>
+   <aside class="npvf"><div class="small" style="font-weight:600;margin-bottom:6px">Pré-visualização da folha-resposta</div><div class="small mute" style="margin-bottom:4px">Cabeçalho (ampliado)</div><canvas id="nHead" width="840" height="300" aria-label="Cabeçalho da folha ampliado"></canvas><div class="small mute" style="margin:10px 0 4px">Folha inteira</div><canvas id="nPrev" width="420" height="594" aria-label="Pré-visualização da folha-resposta"></canvas><div class="small mute" style="margin-top:6px">Atualiza enquanto você preenche. Clique para ampliar.</div></aside></div></div>`;
   if(sub==='nova'||!p)return`<h2>Prova e gabarito</h2>`+T+novo;
   const lista=`<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Prova</th><th>Turmas</th><th>Tipo</th><th class="n">Questões</th><th class="n">Corrigidos</th><th>Data</th><th></th></tr></thead><tbody>${S.provas.map(x=>{const TT=turmasDe(x),tot=TT.reduce((s,t)=>s+t.alunos.length,0),n=TT.reduce((s,t)=>s+t.alunos.filter(a=>x.res[a.id]).length,0);return`<tr class="${x.id===p.id?'sel':''}"><td><b>${esc(x.titulo)}</b>${x.disciplina?'<br><span class="small mute">'+esc(x.disciplina)+'</span>':''}</td><td>${TT.length?esc(codigosDe(x)):'—'}</td><td>${({nota1:'Parcial 1',nota2:'Parcial 2',nota3:'Parcial 3',notaInstitucional:'Institucional'})[x.campo]||'—'}</td><td class="n">${x.nQ}${(x.disc||[]).length?' + '+x.disc.length+' disc.':''}</td><td class="n">${n}/${tot}</td><td>${x.data?x.data.split('-').reverse().join('/'):''}</td><td><button data-abre="${x.id}" class="${x.id===p.id?'pri':''}" style="min-height:38px">Abrir</button></td></tr>`}).join('')}</tbody></table></div></div>`;
   if(sub==='lista')return`<h2>Prova e gabarito</h2>`+T+lista;
   return `<h2>${esc(p.titulo)}</h2>`+T+`<div class="row" style="justify-content:space-between;margin:-6px 0 14px"><button data-sub="provas:lista">← Voltar para a lista</button><span class="small mute">Editando: <b>${esc(p.titulo)}</b> · ${esc(codigosDe(p))}</span></div>
   <div class="card"><h3>Dados da prova</h3><div class="grid">
-   <div><label for="pTit">Avaliação (título na folha)</label><input id="pTit" value="${esc(p.titulo)}"></div>
+   <div><label for="pTit">Título impresso na folha-resposta</label><input id="pTit" value="${esc(p.titulo)}"></div>
    <div><label for="pDis">Disciplina</label><input id="pDis" value="${esc(p.disciplina)}"></div>
    <div><label for="pCur">Curso</label><input id="pCur" value="${esc(p.curso||'')}" placeholder="ex.: Biomedicina"></div>
    <div><label for="pPer">Período</label><input id="pPer" value="${esc(p.periodo||'')}" placeholder="ex.: 2º"></div>
@@ -651,8 +656,14 @@ BIND.provas=()=>{const p=prova();
   document.querySelectorAll('[data-abre]').forEach(b=>b.onclick=()=>{S.cur=b.dataset.abre;irSub('provas','editar');save();render();window.scrollTo(0,0)});
   const nt=$('#nTipo');if(nt){let mexeu=false;$('#nTit').oninput=()=>mexeu=true;
     const tot=()=>{const v=Number($('#nVal').value)||0,dq=Number($('#nDq').value)||0,dv=Number($('#nDv').value)||0,t=v+dq*dv;$('#nTot').textContent='Total da prova: '+fmt(t)+' pontos'+(Math.abs(t-10)>1e-9?' (a nota final é limitada a 10)':'')+'.'};
-    nt.onchange=()=>{if(!mexeu)$('#nTit').value=TIT[nt.value]};['#nVal','#nDq','#nDv'].forEach(i=>$(i).oninput=tot);tot();
-    const bs=$('#nBase');if(bs)bs.onchange=()=>{const b=S.provas.find(x=>x.id===bs.value);if(!b)return;$('#nQ').value=b.nQ;$('#nAlt').value=b.nAlt;$('#nVal').value=b.valor;$('#nDq').value=(b.disc||[]).length;$('#nDv').value=(b.disc&&b.disc[0])?b.disc[0].max:1;$('#nDis').value=b.disciplina||'';nt.value=b.campo||'nota1';if(!mexeu)$('#nTit').value=b.titulo;tot()};
+    const prev=()=>{const cv=$('#nPrev');if(!cv)return;const base=$('#nBase')?S.provas.find(x=>x.id===$('#nBase').value):null;const tids=[...document.querySelectorAll('.nTurC:checked')].map(x=>x.value);const per=S.perfil||{};const dq=Math.max(0,Math.min(10,Number($('#nDq').value)||0)),dv=Math.max(0,Number($('#nDv').value)||0),tipo=nt.value;
+      const tmp={titulo:$('#nTit').value.trim()||TIT[tipo],disciplina:$('#nDis').value.trim(),curso:base?base.curso:(per.curso||''),professor:base?base.professor:(per.professor||''),periodo:base?base.periodo:'',turno:base?base.turno:'',data:hoje(),nQ:Math.max(1,Math.min(MAXQ,Number($('#nQ').value)||1)),nAlt:Number($('#nAlt').value),valor:Number($('#nVal').value)||0,disc:[...Array(dq)].map((_,j)=>({nome:'D'+(j+1),max:dv})),versoes:base?base.versoes:[{nome:'A',gab:'',ordem:''}],turmaId:tids[0]||'',turmaIds:tids,inst:base?base.inst:per.inst,docTitulo:tipo==='notaInstitucional'?'Relatório Avaliação Institucional':'Relatório Avaliação Parcial',instrucoes:base?base.instrucoes:'',res:{}};
+      const off=document.createElement('canvas');off.width=840;off.height=1188;try{desenhaFolha(pincelCanvas(off.getContext('2d'),4),tmp,null)}catch(e){}const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,420,594);c.drawImage(off,0,0,420,594);const h=$('#nHead');if(h){const hc=h.getContext('2d');hc.fillStyle='#fff';hc.fillRect(0,0,840,300);hc.drawImage(off,60,24,720,257,0,0,840,300)}};
+    let pt;const agenda=()=>{clearTimeout(pt);pt=setTimeout(prev,60)};
+    nt.onchange=()=>{if(!mexeu)$('#nTit').value=TIT[nt.value];agenda()};['#nVal','#nDq','#nDv'].forEach(i=>$(i).oninput=()=>{tot();agenda()});tot();
+    document.querySelectorAll('#nTit,#nDis,#nQ,#nAlt,.nTurC').forEach(e=>e.addEventListener('input',agenda));document.querySelectorAll('#nAlt,.nTurC').forEach(e=>e.addEventListener('change',agenda));
+    const cvp=$('#nPrev');if(cvp)cvp.onclick=()=>cvp.classList.toggle('big');prev();
+    const bs=$('#nBase');if(bs)bs.onchange=()=>{const b=S.provas.find(x=>x.id===bs.value);if(!b)return agenda();$('#nQ').value=b.nQ;$('#nAlt').value=b.nAlt;$('#nVal').value=b.valor;$('#nDq').value=(b.disc||[]).length;$('#nDv').value=(b.disc&&b.disc[0])?b.disc[0].max:1;$('#nDis').value=b.disciplina||'';nt.value=b.campo||'nota1';if(!mexeu)$('#nTit').value=b.titulo;tot();agenda()};
     $('#nAdd').onclick=()=>{const base=$('#nBase')?S.provas.find(x=>x.id===$('#nBase').value):null;const n=Math.max(1,Math.min(MAXQ,Number($('#nQ').value)||10)),tipo=nt.value,dq=Math.max(0,Math.min(10,Number($('#nDq').value)||0)),dv=Math.max(0,Number($('#nDv').value)||0);
       let q={id:uid(),titulo:'',disciplina:'',turmaId:'',data:hoje(),nQ:n,nAlt:5,versoes:[{nome:'A',gab:'',ordem:''}],anuladas:'',valor:8,pesos:'',disc:[],campo:'nota1',arred:1,res:{},curso:(S.perfil||{}).curso||'',professor:(S.perfil||{}).professor||'',periodo:'',turno:''};
       if(base){q=Object.assign(JSON.parse(JSON.stringify(base)),{id:uid(),res:{},data:hoje()});delete q.demo;delete q.dsel}
