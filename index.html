@@ -73,9 +73,9 @@ nav.tabs a[aria-current=page]{background:var(--blue);color:var(--onblue)}nav.tab
 @media(max-width:600px){header.top{position:static}}
 </style>
 <header class="top"><div class="hwrap">
-  <a class="logo" href="#corrigir" aria-label="Gabarito Rápido — início"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--blue)"/><g fill="none" stroke="var(--onblue)" stroke-width="1.8"><circle cx="12" cy="13" r="4.2"/><circle cx="28" cy="13" r="4.2"/><circle cx="12" cy="27" r="4.2"/><circle cx="20" cy="27" r="4.2"/></g><circle cx="20" cy="13" r="4.6" fill="#c3931e"/><circle cx="28" cy="27" r="4.6" fill="var(--onblue)"/></svg><span><b>Gabarito Rápido</b><small>Correção de provas</small></span></a>
+  <a class="logo" href="#inicio" aria-label="Gabarito Rápido — início"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--blue)"/><g fill="none" stroke="var(--onblue)" stroke-width="1.8"><circle cx="12" cy="13" r="4.2"/><circle cx="28" cy="13" r="4.2"/><circle cx="12" cy="27" r="4.2"/><circle cx="20" cy="27" r="4.2"/></g><circle cx="20" cy="13" r="4.6" fill="#c3931e"/><circle cx="28" cy="27" r="4.6" fill="var(--onblue)"/></svg><span><b>Gabarito Rápido</b><small>Correção de provas</small></span></a>
   <nav class="tabs" id="tabs">
-    <a href="#turmas"><span>01</span>Turmas</a><a href="#provas"><span>02</span>Prova</a><a href="#folhas"><span>03</span>Folhas</a><a href="#corrigir"><span>04</span>Corrigir</a><a href="#discursivas"><span>05</span>Discursivas</a><a href="#resultados"><span>06</span>Notas</a><a href="#ajuda">Ajuda</a>
+    <a href="#inicio">Início</a><a href="#turmas"><span>01</span>Turmas</a><a href="#provas"><span>02</span>Prova</a><a href="#folhas"><span>03</span>Folhas</a><a href="#corrigir"><span>04</span>Corrigir</a><a href="#discursivas"><span>05</span>Discursivas</a><a href="#resultados"><span>06</span>Notas</a><a href="#ajuda">Ajuda</a>
   </nav>
   <button class="tema" id="btnTema" aria-label="Alternar modo claro e escuro"></button>
 </div></header>
@@ -138,6 +138,16 @@ tr.sel td{background:var(--blue2)}
 .npvf{position:sticky;top:96px}.npvf canvas{display:block;margin-bottom:2px;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:var(--shadow);cursor:zoom-in}
 .npvf canvas.big{position:fixed;inset:20px;margin:auto;width:auto;height:calc(100vh - 40px);max-width:calc(100vw - 40px);z-index:70;cursor:zoom-out;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 @media(max-width:860px){.npv{grid-template-columns:minmax(0,1fr)}.npvf{position:static;max-width:320px}}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:center;border-top:4px solid var(--gold)}
+.lead{font-size:clamp(17px,2vw,20px);line-height:1.5;margin:0;max-width:56ch}
+button.big{min-height:54px;font-size:16px;padding:0 24px}
+.dest{list-style:none;margin:0;padding:0;display:grid;gap:12px}.dest li{display:flex;flex-direction:column;padding:12px 16px;border-radius:12px;background:var(--blue2)}.dest b{font:700 15px var(--head)}.dest span{font-size:14px;color:var(--mute)}
+.andam{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}.and{display:grid;gap:12px;margin:0}.and button{min-height:40px}
+.passos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}@media(max-width:760px){.passos{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:440px){.passos{grid-template-columns:minmax(0,1fr)}}
+.passo{flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:18px;min-height:150px;border-radius:16px;border:2px solid transparent;box-shadow:var(--shadow);background:var(--paper)}
+.passo .pn{font:800 22px var(--head);color:var(--gold)}.passo b{font:700 16px var(--head)}.passo small{font-size:13.5px;color:var(--mute);font-weight:400;line-height:1.45}
+.passo:hover{border-color:var(--blue)!important}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
 .gtabs{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;align-items:flex-start}
 .gtab{width:auto;border:1.5px solid var(--ink);border-collapse:collapse}
 .gtab th,.gtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
@@ -491,10 +501,10 @@ function checaGab(p,antes){const v=p.versoes,ok=v.every(x=>x.gab.replace(/[^A-Z]
 const gabOk=p=>p.versoes.every(x=>x.gab.replace(/[^A-Z]/g,'').length>=p.nQ);
 
 /* ============ telas ============ */
-const VIEWS={turmas:vTurmas,provas:vProva,folhas:vFolhas,corrigir:vCorrigir,discursivas:vDiscursivas,resultados:vResultados,ajuda:vAjuda};
+const VIEWS={inicio:vInicio,turmas:vTurmas,provas:vProva,folhas:vFolhas,corrigir:vCorrigir,discursivas:vDiscursivas,resultados:vResultados,ajuda:vAjuda};
 let fila=[];
 function render(){
-  const v=(location.hash||'').slice(1);const view=VIEWS[v]?v:'corrigir';
+  const v=(location.hash||'').slice(1);const view=VIEWS[v]?v:'inicio';if(view!=='inicio'&&view!=='ajuda'&&S.ultima!==view){S.ultima=view;save()}
   document.querySelectorAll('#tabs a').forEach(a=>a.getAttribute('href')==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const at=document.querySelector('#tabs a[aria-current]');if(at&&innerWidth<900){const n=$('#tabs');n.scrollLeft=at.offsetLeft-n.clientWidth/2+at.offsetWidth/2}
   const sel=$('#selProva');sel.innerHTML=S.provas.map(p=>{const cs=codigosDe(p);return`<option value="${p.id}" ${p.id===prova()?.id?'selected':''}>${esc(p.titulo)}${cs?' · '+esc(cs):''}</option>`}).join('')||'<option>Nenhuma prova</option>';
@@ -502,7 +512,7 @@ function render(){
   const demo=S.turmas.some(t=>t.demo)||S.provas.some(p=>p.demo);
   $('#app').innerHTML=(demo?`<div class="demo"><span>Você está vendo uma turma e uma prova <b>de exemplo</b>, com alunos fictícios, para mostrar como tudo funciona.</span><button id="limpaDemo">Apagar exemplo</button></div>`:'')+(saveOk?'':`<div class="demo">Este navegador não deixou salvar os dados. Use “Backup” em Turmas para não perder nada.</div>`)+VIEWS[view]();
   const ld=$('#limpaDemo');if(ld)ld.onclick=()=>{S.turmas=S.turmas.filter(t=>!t.demo);S.provas=S.provas.filter(p=>!p.demo);S.cur=S.provas[0]?.id;save();toast('Exemplo apagado.');render()};
-  const PH={turmas:['Passo 1','Turmas','Cadastre a turma colando a lista de alunos do diário ou do Portal.'],provas:['Passo 2','Prova e gabarito','Dados da prova, gabarito em tabela, versões e discursivas.'],folhas:['Passo 3','Folhas-resposta','Gere o PDF no modelo da prova para imprimir em tamanho real.'],corrigir:['Passo 4','Corrigir','Fotografe as folhas ou envie o PDF escaneado. A leitura é feita neste aparelho.'],discursivas:['Passo 5','Discursivas','Corrija com a resposta esperada e os critérios à vista, aluno por aluno.'],resultados:['Passo 6','Notas e análise','Notas finais, análise dos itens, planilha e lançamento no Portal.'],ajuda:['Ajuda','Como usar','O caminho completo, do cadastro ao lançamento das notas.']}[view];
+  const PH={inicio:['Bem-vindo','Bem-vindo ao Gabarito Rápido','Correção de provas objetivas pela foto do celular — de professor para professores.'],turmas:['Passo 1','Turmas','Cadastre a turma colando a lista de alunos do diário ou do Portal.'],provas:['Passo 2','Prova e gabarito','Dados da prova, gabarito em tabela, versões e discursivas.'],folhas:['Passo 3','Folhas-resposta','Gere o PDF no modelo da prova para imprimir em tamanho real.'],corrigir:['Passo 4','Corrigir','Fotografe as folhas ou envie o PDF escaneado. A leitura é feita neste aparelho.'],discursivas:['Passo 5','Discursivas','Corrija com a resposta esperada e os critérios à vista, aluno por aluno.'],resultados:['Passo 6','Notas e análise','Notas finais, análise dos itens, planilha e lançamento no Portal.'],ajuda:['Ajuda','Como usar','O caminho completo, do cadastro ao lançamento das notas.']}[view];
   const h2=$('#app > h2');$('#phK').textContent=PH[0];$('#phT').textContent=h2?h2.textContent:PH[1];$('#phP').textContent=PH[2];if(h2)h2.remove();
   (BIND[view]||(()=>{}))();
   if(view!==viewAtual){viewAtual=view;setTimeout(()=>tour(view),500)}
@@ -918,6 +928,28 @@ BIND.resultados=()=>{const p=prova();if(!p)return;
   $('#bmLink').setAttribute('href',bookmarklet);$('#bmLink').onclick=e=>{e.preventDefault();toast('Arraste este botão para a barra de favoritos.')};
   $('#bmCopy').onclick=()=>copiar(bookmarklet,'Código do atalho copiado.');
   $('#cpNotas').onclick=()=>copiar(dadosPortal(p),'Notas copiadas. Agora abra o Portal e clique no favorito.');
+};
+
+
+/* ---- Início ---- */
+const PASSOS=[['turmas','01','Turmas','Cadastre a turma colando a lista do diário ou do Portal.'],['provas','02','Prova e gabarito','Tipo de avaliação, turmas, gabarito em tabela e versões.'],['folhas','03','Folhas-resposta','PDF no modelo da prova, com nome e nº de cada aluno.'],['corrigir','04','Corrigir','Foto do celular ou PDF do scanner: a nota sai na hora.'],['discursivas','05','Discursivas','Resposta esperada, critérios e comentário por aluno.'],['resultados','06','Notas e análise','Planilha, análise dos itens e lançamento no Portal.']];
+function vInicio(){
+  const reais=S.provas.filter(p=>!p.demo),lista=(reais.length?reais:S.provas).slice(-4).reverse();
+  const nomeUlt={turmas:'Turmas',provas:'Prova e gabarito',folhas:'Folhas-resposta',corrigir:'Corrigir',discursivas:'Discursivas',resultados:'Notas e análise'}[S.ultima];
+  const prog=p=>{const TT=turmasDe(p),tot=TT.reduce((x,t)=>x+t.alunos.length,0),n=TT.reduce((x,t)=>x+t.alunos.filter(a=>p.res[a.id]).length,0);return{tot,n}};
+  return `<h2>Bem-vindo ao Gabarito Rápido</h2>
+  <section class="hero card"><div><p class="lead">Um portal gratuito para corrigir provas objetivas em minutos: você imprime a folha-resposta, fotografa com o celular e a nota sai na hora — com análise das questões e lançamento no Portal.</p>
+   <div class="row" style="margin-top:18px"><button class="pri big" data-ir="turmas:nova">Começar: cadastrar turma</button>${nomeUlt?`<button class="big" data-ir="${S.ultima}">Continuar de onde parei · ${nomeUlt}</button>`:''}</div></div>
+   <ul class="dest"><li><b>Gratuito</b><span>Sem cadastro e sem custo.</span></li><li><b>Seus dados ficam com você</b><span>Tudo é guardado só neste navegador.</span></li><li><b>Feito para o celular</b><span>Corrija com a câmera, onde estiver.</span></li></ul></section>
+  ${S.provas.length?`<h3 style="margin:28px 0 12px">Em andamento</h3><div class="andam">${lista.map(p=>{const g=prog(p),pc=g.tot?g.n/g.tot:0;return`<div class="card and"><div><b>${esc(p.titulo)}</b>${p.demo?' <span class="pill p-warn">exemplo</span>':''}<div class="small mute">${esc(codigosDe(p)||'sem turma')} · ${p.nQ} questões${(p.disc||[]).length?' + '+p.disc.length+' discursivas':''}</div></div>
+   <div><div class="small" style="display:flex;justify-content:space-between"><span>${g.n} de ${g.tot} corrigidos</span><span>${Math.round(pc*100)}%</span></div><div class="bar" style="margin-top:6px"><i style="width:${pc*100}%;background:var(--ok)"></i></div></div>
+   <div class="row"><button data-ip="${p.id}" data-iv="corrigir">Corrigir</button><button data-ip="${p.id}" data-iv="resultados">Notas</button></div></div>`}).join('')}</div>`:''}
+  <h3 style="margin:28px 0 12px">O caminho, em 6 passos</h3>
+  <div class="passos">${PASSOS.map(([v,n,t,d])=>`<button class="passo" data-ir="${v}"><span class="pn">${n}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>
+  <p class="small mute" style="margin:28px 0 0;text-align:center">Criado pelo Prof. Lucas Oliveira, professor da Universidade Nilton Lins, para os colegas · ferramenta independente e gratuita · <a href="#ajuda">Como usar</a></p>`}
+BIND.inicio=()=>{
+  document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{const[v,sb]=b.dataset.ir.split(':');if(sb)irSub(v,sb);location.hash=v});
+  document.querySelectorAll('[data-ip]').forEach(b=>b.onclick=()=>{S.cur=b.dataset.ip;save();location.hash=b.dataset.iv});
 };
 
 /* ---- Ajuda ---- */
