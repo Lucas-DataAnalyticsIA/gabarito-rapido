@@ -148,6 +148,16 @@ button.big{min-height:54px;font-size:16px;padding:0 24px}
 .passo .pn{font:800 22px var(--head);color:var(--gold)}.passo b{font:700 16px var(--head)}.passo small{font-size:13.5px;color:var(--mute);font-weight:400;line-height:1.45}
 .passo:hover{border-color:var(--blue)!important}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.confira{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--warnbg);color:var(--warn);font-size:14px}.confira .pill{background:light-dark(#fff,#3a2c12);margin:2px 0}
+.lgrid{position:relative;display:flex;flex-wrap:wrap;gap:4px}
+.lc{flex-direction:column;gap:0;min-height:0;width:38px;padding:4px 0 5px;border-radius:8px;justify-content:center;border:2px solid var(--line);box-shadow:none}
+.lc small{font-size:10.5px;color:var(--mute);font-weight:600}.lc b{font:700 16px/1.1 "JetBrains Mono",monospace}
+.lc.certa,.lc.anulada{border-color:var(--ok);background:var(--okbg)}.lc.certa b,.lc.anulada b{color:var(--ok)}
+.lc.errada,.lc.multipla{border-color:var(--red);background:var(--badbg)}.lc.errada b,.lc.multipla b{color:var(--red)}
+.lc.branco{border-color:var(--warn);background:var(--warnbg)}.lc.branco b{color:var(--warn)}
+.lc.duv{border-color:var(--warn);background:var(--warnbg);box-shadow:0 0 0 2px var(--warn)}.lc.duv b{color:var(--warn)}
+.lleg{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}.lleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.lpop{position:absolute;z-index:30;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;width:max-content;max-width:300px}.lpop button{min-height:38px;padding:0 12px}
 .gtabs{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;align-items:flex-start}
 .gtab{width:auto;border:1.5px solid var(--ink);border-collapse:collapse}
 .gtab th,.gtab td{border:1px solid var(--line);padding:4px 7px;text-align:center}
@@ -431,7 +441,7 @@ function lerFolha(src,p){
   let T=.3;for(let it=0;it<30;it++){const A=flat.filter(x=>x<T),B=flat.filter(x=>x>=T);if(!A.length||!B.length)break;const m=(A.reduce((s,x)=>s+x,0)/A.length+B.reduce((s,x)=>s+x,0)/B.length)/2;if(Math.abs(m-T)<1e-4)break;T=m}T=Math.min(.5,Math.max(.24,T));
   const m=[],duv=[];
   qs.forEach((sc,i)=>{const ord=sc.map((s,k)=>[s,k]).sort((a,b)=>b[0]-a[0]);const on=ord.filter(o=>o[0]>=T);
-    if(!on.length){m.push('');if(ord[0][0]>=T*.7)duv.push({q:i,t:'marca fraca'})}
+    if(!on.length){m.push('');duv.push({q:i,t:ord[0][0]>=T*.7?'marca fraca':'em branco'})}
     else if(on.length===1){m.push(LET[on[0][1]]);if(on[0][0]<T+.06)duv.push({q:i,t:'marca fraca'})}
     else if(on[1][0]<on[0][0]*.55){m.push(LET[on[0][1]]);duv.push({q:i,t:'possível rasura'})}
     else{m.push(on.map(o=>LET[o[1]]).sort().join(''));duv.push({q:i,t:'mais de uma marca'})}});
@@ -443,12 +453,13 @@ function lerFolha(src,p){
   pc.putImageData(im,0,0);
   return{m,duv,num,ver,prev,T};
 }
-function desenhaCorrecao(cv,p,r){const c=cv.getContext('2d');const L=layout(p),res=corrige(p,r),v=p.versoes.find(x=>x.nome===r.v)||p.versoes[0];c.lineWidth=2.4;
+function desenhaCorrecao(cv,p,r,duv){const c=cv.getContext('2d');const L=layout(p),res=corrige(p,r),v=p.versoes.find(x=>x.nome===r.v)||p.versoes[0];c.lineWidth=2.4;
   L.q.forEach((q,i)=>{const st=res.det[i],g=LET.indexOf((v.gab[i]||'').toUpperCase());
     const col=st==='certa'||st==='anulada'?'#1d9a55':st==='branco'?'#e08a00':'#d23f31';
     if(g>=0&&st!=='certa'){c.strokeStyle='#1d9a55';c.beginPath();c.arc(q.b[g].x*2,q.b[g].y*2,R*2+2.5,0,7);c.stroke()}
     (r.m[i]||'').split('').forEach(l=>{const k=LET.indexOf(l);if(k<0||!q.b[k])return;c.strokeStyle=col;c.beginPath();c.arc(q.b[k].x*2,q.b[k].y*2,R*2+2.5,0,7);c.stroke()});
-    if(st==='branco'){c.fillStyle=col;c.fillRect(q.lx*2-16,q.y*2-6,4,12)}})}
+    if(st==='branco'){c.fillStyle=col;c.fillRect(q.lx*2-16,q.y*2-6,4,12)}});
+  (duv||[]).forEach(d=>{const q=L.q[d.q];if(!q)return;const x0=q.b[0].x-R-1.5,x1=q.b[q.b.length-1].x+R+1.5;c.strokeStyle='#e08a00';c.lineWidth=3;c.setLineDash([6,4]);c.strokeRect(x0*2,(q.y-R-1.3)*2,(x1-x0)*2,(2*R+2.6)*2);c.setLineDash([])})}
 
 /* ============ PDF escaneado ============ */
 async function paginasPDF(file){await loadScript(LIB.pdfjs);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIB.pdfw;
@@ -487,8 +498,8 @@ function fechaDica(){clearTimeout(dTimer);dEl.classList.remove('on');if(dq){(S.d
 function tour(view,force){if(!DICAS[view])return;if(!force&&(S.dicasOff||(S.dicasVistas||{})[view]||dEl.classList.contains('on')))return;dq={view,i:0};desenhaTour()}
 function desenhaTour(){const L=DICAS[dq.view],d=L[dq.i];
   cardDica(`<button class="dx" data-d="x" aria-label="Fechar">×</button><div class="dk"><i></i>Dica ${dq.i+1} de ${L.length}</div><h4 id="dicaT">${esc(d.t)}</h4><p>${esc(d.x)}</p><div class="da"><button class="off" data-d="off">Não mostrar dicas</button><div class="row" style="gap:8px">${dq.i?'<button data-d="prev">Voltar</button>':''}<button class="pri" data-d="next">${dq.i<L.length-1?'Próxima':'Entendi'}</button></div></div>`)}
-function avisa(t,x,go){if(S.dicasOff&&!go)return toast(t);dq=null;
-  cardDica(`<button class="dx" data-d="x" aria-label="Fechar">×</button><div class="dk"><i></i>Próximo passo</div><h4 id="dicaT">${esc(t)}</h4><p>${esc(x)}</p><div class="da"><span></span><div class="row" style="gap:8px">${go?`<button class="pri" data-d="go" data-h="${esc(go[1])}">${esc(go[0])}</button>`:''}<button data-d="x">OK</button></div></div>`);
+function avisa(t,x,go,forca){if(S.dicasOff&&!go&&!forca)return toast(t);dq=null;
+  cardDica(`<button class="dx" data-d="x" aria-label="Fechar">×</button><div class="dk"><i style="background:${forca?'var(--warn)':'var(--red)'}"></i>${forca?'Atenção':'Próximo passo'}</div><h4 id="dicaT">${esc(t)}</h4><p>${esc(x)}</p><div class="da"><span></span><div class="row" style="gap:8px">${go?`<button class="pri" data-d="go" data-h="${esc(go[1])}">${esc(go[0])}</button>`:''}<button data-d="x">OK</button></div></div>`);
   if(!go)dTimer=setTimeout(fechaDica,12000)}
 dEl.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d;
   if(a==='x')fechaDica();else if(a==='off'){S.dicasOff=true;save();fechaDica();toast('Dicas desligadas. Para ver de novo, use o botão Dicas.')}
@@ -729,7 +740,7 @@ function vCorrigir(){const p=prova();if(!p)return`<h2>Corrigir</h2><div class="c
   ${turmasDe(p).length>1?`<div class="tfoco"><span>Corrigindo as folhas da turma</span><select id="cTur">${turmasDe(p).map(x=>`<option value="${x.id}" ${x.id===p.turmaId?'selected':''}>${esc(x.codigo)}</option>`).join('')}</select><span class="small mute">O nº na chamada é procurado nesta turma. Troque antes de enviar as folhas de outra turma.</span></div>`:''}
   <label class="row small" style="font-weight:500;margin-top:12px"><input type="checkbox" id="auto" style="width:auto;min-height:0" ${S.auto!==false?'checked':''}> Guardar automaticamente as leituras sem nenhuma dúvida</label>
   <p class="small mute" style="margin:4px 0 0">${feitos} de ${t?t.alunos.length:0} alunos já corrigidos.</p></div>
-  ${fila.some(f=>!f.erro&&!f.salvo&&f.aid)?`<div class="row" style="justify-content:space-between;margin-bottom:14px"><span class="small">${fila.filter(f=>!f.erro&&!f.salvo&&f.aid).length} leitura(s) aguardando confirmação. Confira as marcas em amarelo antes.</span><button class="pri" id="salvaTudo">Confirmar todas com aluno identificado</button></div>`:''}
+  ${fila.some(f=>!f.erro&&!f.salvo&&f.aid)?`<div class="row" style="justify-content:space-between;margin-bottom:14px"><span class="small">${fila.filter(f=>!f.erro&&!f.salvo&&f.aid).length} leitura(s) aguardando confirmação${fila.some(f=>!f.erro&&!f.salvo&&f.duv.length)?` — <b>${fila.filter(f=>!f.erro&&!f.salvo&&f.duv.length).length} com dúvida</b> (em amarelo) para você conferir uma a uma`:''}.</span>${fila.some(f=>!f.erro&&!f.salvo&&f.aid&&!f.duv.length)?'<button class="pri" id="salvaTudo">Confirmar as leituras sem dúvida</button>':''}</div>`:''}
   <div id="filaBox">${fila.map((f,i)=>cardFila(f,i,p)).join('')}</div>`:`
   <div class="card"><h3>Digitar respostas${turmasDe(p).length>1?' · turma '+esc(t?t.codigo:''):''}</h3><p class="small mute">Para quem fez a prova sem a folha-resposta, ou para corrigir uma leitura. Use - para em branco.</p>
   <div class="grid"><div><label for="mAl">Aluno</label><select id="mAl">${t?t.alunos.map(a=>`<option value="${a.id}">${a.n}. ${esc(a.nome)}${p.res[a.id]?' ✓':''}</option>`).join(''):''}</select></div>
@@ -742,8 +753,11 @@ function cardFila(f,i,p){const t=turma(f.tid||p.turmaId);if(f.erro)return`<div c
   <div class="row" style="justify-content:space-between"><b class="small mute">${esc(f.nome)}${turmasDe(p).length>1&&t?' · turma '+esc(t.codigo):''}</b>${f.salvo?'<span class="pill p-ok">Guardada</span>':'<span class="pill p-warn">Aguardando confirmação</span>'}</div>
   <div class="grid" style="margin-top:10px"><div><label>Aluno ${f.num!=null?'(nº lido: '+f.num+')':'(nº não lido)'}</label><select data-fa="${i}"><option value="">— escolha —</option>${t?t.alunos.map(a=>`<option value="${a.id}" ${a.id===f.aid?'selected':''}>${a.n}. ${esc(a.nome)}${p.res[a.id]&&a.id!==f.aid?' (já corrigido)':''}</option>`).join(''):''}</select></div>
   ${p.versoes.length>1?`<div><label>Versão ${f.verLida?'':'(não lida)'}</label><select data-fv="${i}">${p.versoes.map(v=>`<option ${v.nome===r.v?'selected':''}>${v.nome}</option>`).join('')}</select></div>`:''}</div>
-  <label style="margin-top:10px">Respostas lidas (corrija se precisar)</label><input class="mono marks" data-fm="${i}" value="${esc(f.m.map(x=>x||'-').map(x=>x.length>1?'*':x).join(''))}" spellcheck="false">
-  ${f.duv.length?`<p class="small" style="margin:8px 0 0">${f.duv.map(d=>`<span class="pill p-warn">Q${d.q+1}: ${esc(d.t)}</span>`).join(' ')}</p>`:'<p class="small mute" style="margin:8px 0 0">Nenhuma dúvida na leitura.</p>'}
+  ${f.duv.length?`<div class="confira"><b>Confira na folha antes de guardar:</b> ${f.duv.map(d=>`<span class="pill p-warn">Q${d.q+1} ${esc(d.t)}</span>`).join(' ')}<div class="small" style="margin-top:4px">Clique na questão para trocar a letra ou confirmar que está certo.</div></div>`:'<p class="small" style="margin:10px 0 0;color:var(--ok)">✓ Leitura sem dúvidas.</p>'}
+  <label style="margin-top:12px">Respostas lidas</label>
+  <div class="lgrid" data-lg="${i}">${f.m.map((x,q)=>{const d=f.duv.find(z=>z.q===q),st=c.det[q],show=!x?'–':x.length>1?'*':x;return`<button class="lc ${d?'duv':st}" data-lc="${i}:${q}" title="Questão ${q+1}: ${!x?'em branco':x.length>1?'mais de uma marca':x}${d?' — '+esc(d.t):''}"><small>${q+1}</small><b>${show}</b></button>`}).join('')}</div>
+  <div class="small mute lleg"><span><i style="background:var(--ok)"></i>certa</span><span><i style="background:var(--red)"></i>errada</span><span><i style="background:var(--warn)"></i>em branco ou com dúvida</span></div>
+  <details class="small" style="margin-top:6px"><summary>Editar como texto</summary><input class="mono marks" data-fm="${i}" value="${esc(f.m.map(x=>x||'-').map(x=>x.length>1?'*':x).join(''))}" spellcheck="false" style="margin-top:6px"></details>
   <p style="margin:12px 0"><b style="font:800 30px var(--sans)">${fmt(c.obj)}</b> <span class="mute">na objetiva · ${c.ac}/${p.nQ} acertos${al&&p.res[al.id]&&!f.salvo?' · <span style="color:var(--red)">substituirá a correção anterior</span>':''}</span></p>
   <div class="row"><button class="pri" data-fs="${i}" ${f.aid?'':'disabled'}>${f.salvo?'Guardar alterações':'Confirmar e guardar'}</button><button data-fx="${i}">Remover da lista</button></div></div></div>`}
 function marcasDe(str,n){return str.toUpperCase().padEnd(n,'-').slice(0,n).split('').map(ch=>ch==='-'||ch===' '||ch==='.'?'':ch==='*'?'**':ch)}
@@ -759,15 +773,21 @@ async function processa(files,p){const t=turma(p.turmaId);const n0=fila.length;c
       if(S.auto!==false&&al&&!L.duv.length&&(L.ver||p.versoes.length===1)&&!p.res[al.id])guardar(f,p);
       fila.unshift(f)}}
   render();const novos=fila.slice(0,fila.length-n0);const err=novos.filter(f=>f.erro).length,pend=novos.filter(f=>!f.erro&&!f.salvo).length,ok=novos.filter(f=>f.salvo).length;
-  avisa('Leitura concluída',ok+' guardada(s) automaticamente'+(pend?', '+pend+' para conferir (em amarelo)':'')+(err?', '+err+' não lida(s) — veja o motivo no cartão':'')+'.');if(!pend)checaTodos(p)}
+  const det=novos.filter(f=>!f.erro&&f.duv.length).slice(0,3).map(f=>{const tt=turma(f.tid),al=tt&&tt.alunos.find(a=>a.id===f.aid);return(al?al.nome.split(' ').slice(0,2).join(' '):f.nome)+': '+f.duv.slice(0,4).map(d=>'Q'+(d.q+1)+' '+d.t).join(', ')}).join(' · ');
+  avisa(pend?'Confira antes de guardar':'Leitura concluída',ok+' guardada(s) automaticamente'+(pend?', '+pend+' para conferir':'')+(err?', '+err+' não lida(s) — veja o motivo no cartão':'')+'.'+(det?' Olhe na folha: '+det+(novos.filter(f=>!f.erro&&f.duv.length).length>3?'…':''):''),null,!!pend);if(!pend)checaTodos(p)}
 function bindFila(p){
-  fila.forEach((f,i)=>{const cv=document.querySelector(`[data-c="${i}"]`);if(cv&&f.prev){const c=cv.getContext('2d');c.drawImage(f.prev,0,0);desenhaCorrecao(cv,p,{v:f.ver,m:f.m,d:[]})}});
+  fila.forEach((f,i)=>{const cv=document.querySelector(`[data-c="${i}"]`);if(cv&&f.prev){const c=cv.getContext('2d');c.drawImage(f.prev,0,0);desenhaCorrecao(cv,p,{v:f.ver,m:f.m,d:[]},f.duv)}});
   document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{fila.splice(+b.dataset.fx,1);render()});
   document.querySelectorAll('[data-fa]').forEach(e=>e.onchange=()=>{const f=fila[e.dataset.fa];f.aid=e.value;f.salvo=false;render()});
   document.querySelectorAll('[data-fv]').forEach(e=>e.onchange=()=>{const f=fila[e.dataset.fv];f.ver=e.value;f.salvo=false;render()});
   document.querySelectorAll('[data-fm]').forEach(e=>e.onchange=()=>{const f=fila[e.dataset.fm];const old=f.m;f.m=marcasDe(e.value,p.nQ).map((x,k)=>x==='**'?(old[k]&&old[k].length>1?old[k]:'**'):x);f.duv=f.duv.filter(d=>f.m[d.q]===old[d.q]);f.salvo=false;render()});
-  document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const f=fila[b.dataset.fs];if(!f.aid)return;guardar(f,p);toast('Correção guardada.');render();checaTodos(p)});
-  const st=$('#salvaTudo');if(st)st.onclick=()=>{const ids=new Set();const pend=fila.filter(f=>!f.erro&&!f.salvo&&f.aid);const dup=pend.filter(f=>ids.has(f.aid)||!ids.add(f.aid));if(dup.length)return toast('Há duas folhas para o mesmo aluno. Ajuste antes de confirmar todas.');pend.forEach(f=>guardar(f,p));toast(pend.length+' correções guardadas.');render();checaTodos(p)};
+  document.querySelectorAll('[data-lc]').forEach(b=>b.onclick=e=>{e.stopPropagation();document.querySelectorAll('.lpop').forEach(x=>x.remove());const[i,q]=b.dataset.lc.split(':').map(Number),f=fila[i],d=f.duv.find(z=>z.q===q);
+    const pop=document.createElement('div');pop.className='lpop';pop.innerHTML=`<div class="small" style="font-weight:600;margin-bottom:6px">Questão ${q+1}${d?' · '+esc(d.t):''}</div><div class="row" style="gap:6px">${[...Array(p.nAlt)].map((_,k)=>`<button data-pv="${LET[k]}">${LET[k]}</button>`).join('')}<button data-pv="">Em branco</button><button data-pv="**">Anular</button></div>${d?'<button class="pri" data-pv="ok" style="margin-top:8px;width:100%;justify-content:center">Está certo assim</button>':''}`;
+    b.parentElement.appendChild(pop);const r=b.getBoundingClientRect(),g=b.parentElement.getBoundingClientRect();pop.style.left=Math.max(0,Math.min(r.left-g.left,g.width-pop.offsetWidth))+'px';pop.style.top=(r.bottom-g.top+6)+'px';
+    pop.onclick=ev=>{ev.stopPropagation();const x=ev.target.closest('[data-pv]');if(!x)return;const v=x.dataset.pv;if(v!=='ok')f.m[q]=v;f.duv=f.duv.filter(z=>z.q!==q);f.salvo=false;render()}});
+  if(!window.__lpopFecha){window.__lpopFecha=1;document.addEventListener('click',()=>document.querySelectorAll('.lpop').forEach(x=>x.remove()))}
+  document.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{const f=fila[b.dataset.fs];if(!f.aid)return;f.duv=[];guardar(f,p);toast('Correção guardada.');render();checaTodos(p)});
+  const st=$('#salvaTudo');if(st)st.onclick=()=>{const ids=new Set();const pend=fila.filter(f=>!f.erro&&!f.salvo&&f.aid&&!f.duv.length),comDuv=fila.filter(f=>!f.erro&&!f.salvo&&f.duv.length).length;if(!pend.length)return toast('Todas as leituras pendentes têm dúvidas: confira cada uma e clique em “Confirmar e guardar”.');const dup=pend.filter(f=>ids.has(f.aid)||!ids.add(f.aid));if(dup.length)return toast('Há duas folhas para o mesmo aluno. Ajuste antes de confirmar todas.');pend.forEach(f=>guardar(f,p));toast(pend.length+' correções guardadas.'+(comDuv?' '+comDuv+' com dúvida ficaram para você conferir.':''));render();checaTodos(p)};
 }
 BIND.corrigir=()=>{const p=prova();if(!p)return;
   const go=fs=>{if(fs&&fs.length){toast('Lendo '+fs.length+' arquivo(s)…');processa([...fs],p)}};
