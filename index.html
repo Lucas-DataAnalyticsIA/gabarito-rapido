@@ -313,6 +313,11 @@ function linhas(p,todas){const TT=todas?turmasDe(p):[turma(p.turmaId)].filter(Bo
 /* ============ layout da folha (mm, A4) — modelo da prova da universidade ============ */
 const R=2.3,FID=[[15,15],[195,15],[195,282],[15,282]],FS=8,MAXQ=60;
 const BAR=[90,278,30,5];
+/* código da turma e da prova no rodapé: 8 células de cada lado da barra (7 bits + paridade ímpar) */
+const COD_T=[...Array(8)].map((_,k)=>28+k*6),COD_P=[...Array(8)].map((_,k)=>134+k*6),COD_Y=279,COD_W=5,COD_H=3;
+function hash7(str){let h=2166136261;for(const ch of String(str)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h%127+1}
+function bitsDe(v){const b=[...Array(7)].map((_,k)=>(v>>k)&1);b.push(b.reduce((x,y)=>x+y,0)%2===0?1:0);return b}
+function valorDe(b){if(b.some(x=>x==null)||b.reduce((x,y)=>x+y,0)%2!==1)return null;return b.slice(0,7).reduce((x,y,k)=>x+(y<<k),0)}
 const CW=10,CH=7,NW=9,TOP=136;
 function grupos(n){const k=Math.min(3,Math.ceil(n/20)),per=Math.ceil(n/k);return[...Array(k)].map((_,i)=>[i*per,Math.min(n,(i+1)*per)]).filter(g=>g[1]>g[0])}
 function layout(p){
@@ -327,6 +332,7 @@ function instrucoesPadrao(p){const nd=(p.disc||[]).length,tot=Number(p.valor)+(p
 function desenhaFolha(P,p,f){
   const t=(f&&f.t)||turma(p.turmaId),L=layout(p),per=S.perfil||{};
   P.rect(0,0,210,297,'#fff');FID.forEach(([x,y])=>P.rect(x-FS/2,y-FS/2,FS,FS,'#000'));P.rect(...BAR,'#000');
+  {const tt=(f&&f.t)||turma(p.turmaId);if(tt&&p.id){bitsDe(hash7(tt.id)).forEach((b,k)=>{if(b)P.rect(COD_T[k],COD_Y,COD_W,COD_H,'#000')});bitsDe(hash7(p.id)).forEach((b,k)=>{if(b)P.rect(COD_P[k],COD_Y,COD_W,COD_H,'#000')})}}
   // topo: logotipo em texto + título do documento
   const inst=(p.inst!=null?p.inst:per.inst)||'UNINILTONLINS';
   if(/^UNI/i.test(inst)){P.text(inst.slice(0,3),23,20.5,{size:17,bold:true,italic:true,color:'#ff0000'});P.text(inst.slice(3),23+P.largura(inst.slice(0,3),{size:17,bold:true,italic:true}),20.5,{size:17,bold:true,italic:true,color:'#0000ff'})}
@@ -438,7 +444,7 @@ function amostra(G,h,mx,my,rad){const{g,W,H}=G;let s=0,n=0;const st=rad/3;
 function lerFolha(src,p){
   const G=toGray(src);const P=acharMarcas(G);if(!P)return{erro:'Não encontrei os 4 quadrados pretos dos cantos. Fotografe a folha inteira, de cima, com boa luz e sem cortar as bordas.'};
   let best=null;for(let r=0;r<4;r++){const dst=[0,1,2,3].map(k=>P[(k+r)%4]),h=homog(FID,dst);
-    let bar=0;for(let x=93;x<=117;x+=3)bar+=amostra(G,h,x,280.5,1);bar/=9;const pap=(amostra(G,h,105,286.5,1)+amostra(G,h,60,280.5,1.5)+amostra(G,h,150,280.5,1.5))/3;
+    let bar=0;for(let x=93;x<=117;x+=3)bar+=amostra(G,h,x,280.5,1);bar/=9;const pap=(amostra(G,h,105,286.5,1)+amostra(G,h,60,286.5,1.2)+amostra(G,h,150,286.5,1.2))/3;
     const sc=pap-bar;if(!best||sc>best.sc)best={h,sc}}
   if(best.sc<35)return{erro:'Achei os cantos, mas não a barra preta do rodapé. Confira se a folha é desta prova e se não está cortada.'};
   const h=best.h,L=layout(p);
@@ -457,7 +463,10 @@ function lerFolha(src,p){
   const ZK=5,ZW=210*ZK,ZH=297*ZK,hi=document.createElement('canvas');hi.width=ZW;hi.height=ZH;const hc=hi.getContext('2d'),im=hc.createImageData(ZW,ZH),gg=G.g,GW=G.W,GH=G.H;
   for(let y=0;y<ZH;y++)for(let x=0;x<ZW;x++){const[u,v]=ap(h,x/ZK,y/ZK),i=(y*ZW+x)*4;let val=255;if(u>=0&&v>=0&&u<GW-1&&v<GH-1){const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,j=y0*GW+x0;val=gg[j]*(1-fx)*(1-fy)+gg[j+1]*fx*(1-fy)+gg[j+GW]*(1-fx)*fy+gg[j+GW+1]*fx*fy}im.data[i]=im.data[i+1]=im.data[i+2]=val;im.data[i+3]=255}
   hc.putImageData(im,0,0);const prev=document.createElement('canvas');prev.width=420;prev.height=594;const pc=prev.getContext('2d');pc.imageSmoothingQuality='high';pc.drawImage(hi,0,0,420,594);
-  return{m,duv,num,ver,prev,hi,T};
+  const papC=Math.max(60,(amostra(G,h,60,286.5,1.2)+amostra(G,h,150,286.5,1.2)+amostra(G,h,105,286.5,1))/3);
+  const lerCod=xs=>valorDe(xs.map(x=>{const v=amostra(G,h,x+COD_W/2,COD_Y+COD_H/2,.9);const r=(papC-v)/papC;return r>.45?1:r<.2?0:null}));
+  const tcod=lerCod(COD_T),pcod=lerCod(COD_P);
+  return{m,duv,num,ver,prev,hi,T,tcod,pcod};
 }
 function desenhaCorrecao(cv,p,r,duv,k=2){const c=cv.getContext('2d');const L=layout(p),res=corrige(p,r),v=p.versoes.find(x=>x.nome===r.v)||p.versoes[0],u=k/2;c.lineWidth=2.4*u;
   L.q.forEach((q,i)=>{const st=res.det[i],g=LET.indexOf((v.gab[i]||'').toUpperCase());
@@ -794,7 +803,9 @@ function cardFila(f,i,p){const t=turma(f.tid||p.turmaId);if(f.erro)return`<div c
   const r={v:f.ver||p.versoes[0].nome,m:f.m,d:[]},c=corrige(p,r);const al=t&&t.alunos.find(a=>a.id===f.aid);
   return `<div class="card sheet" data-i="${i}"><div><canvas data-c="${i}" width="420" height="594" aria-label="Folha lida — clique para ampliar" title="Clique para ampliar" style="cursor:zoom-in"></canvas><button class="zbtn" data-zo="${i}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/></svg>Ampliar folha</button></div><div>
   <div class="row" style="justify-content:space-between"><b class="small mute">${esc(f.nome)}${turmasDe(p).length>1&&t?' · turma '+esc(t.codigo):''}</b>${f.salvo?'<span class="pill p-ok">Guardada</span>':'<span class="pill p-warn">Aguardando confirmação</span>'}</div>
-  <div class="grid" style="margin-top:10px"><div><label>Aluno ${f.num!=null?'(nº lido: '+f.num+')':'(nº não lido)'}</label><select data-fa="${i}"><option value="">— escolha —</option>${t?t.alunos.map(a=>`<option value="${a.id}" ${a.id===f.aid?'selected':''}>${a.n}. ${esc(a.nome)}${p.res[a.id]&&a.id!==f.aid?' (já corrigido)':''}</option>`).join(''):''}</select></div>
+  ${f.outraProva?'<div class="confira" style="background:var(--badbg);color:var(--red)"><b>Esta folha parece ser de outra prova.</b> Confira se a prova em uso no topo é a certa.</div>':''}
+  ${f.tFonte==='outra'?'<div class="confira" style="background:var(--badbg);color:var(--red)"><b>A folha é de uma turma que não está nesta prova.</b> Escolha a turma e o aluno certos abaixo, ou inclua a turma na prova.</div>':''}
+  <div class="grid" style="margin-top:10px">${turmasDe(p).length>1?`<div><label>Turma ${f.tFonte==='lida'?'<span class="pill p-ok" style="font-size:11px">lida da folha</span>':'<span class="pill p-warn" style="font-size:11px">confira</span>'}</label><select data-ft="${i}">${turmasDe(p).map(x=>`<option value="${x.id}" ${x.id===(f.tid||p.turmaId)?'selected':''}>${esc(x.codigo)}</option>`).join('')}</select></div>`:''}<div><label>Aluno ${f.num!=null?'(nº lido: '+f.num+')':'(nº não lido)'}</label><select data-fa="${i}"><option value="">— escolha —</option>${t?t.alunos.map(a=>`<option value="${a.id}" ${a.id===f.aid?'selected':''}>${a.n}. ${esc(a.nome)}${p.res[a.id]&&a.id!==f.aid?' (já corrigido)':''}</option>`).join(''):''}</select></div>
   ${p.versoes.length>1?`<div><label>Versão ${f.verLida?'':'(não lida)'}</label><select data-fv="${i}">${p.versoes.map(v=>`<option ${v.nome===r.v?'selected':''}>${v.nome}</option>`).join('')}</select></div>`:''}</div>
   ${f.duv.length?`<div class="confira"><b>Confira na folha antes de guardar:</b> ${f.duv.map(d=>`<span class="pill p-warn">Q${d.q+1} ${esc(d.t)}</span>`).join(' ')}<div class="small" style="margin-top:4px">Clique na questão para trocar a letra ou confirmar que está certo.</div></div>`:'<p class="small" style="margin:10px 0 0;color:var(--ok)">✓ Leitura sem dúvidas.</p>'}
   <label style="margin-top:12px">Respostas lidas</label>
@@ -811,18 +822,22 @@ async function processa(files,p){const t=turma(p.turmaId);const n0=fila.length;c
     catch(e){fila.unshift({nome:file.name,erro:'Não consegui abrir este arquivo.'});continue}
     for(const pg of pages){await new Promise(r=>setTimeout(r,20));let L;try{L=lerFolha(pg.src,p)}catch(e){L={erro:'Erro ao ler a imagem.'}}
       if(L.erro){fila.unshift({nome:pg.nome,erro:L.erro});continue}
-      const al=t&&L.num!=null?t.alunos.find(a=>a.n===L.num):null;
-      const f={tid:p.turmaId,nome:pg.nome,m:L.m,duv:L.duv,num:L.num,ver:L.ver||p.versoes[0].nome,verLida:!!L.ver,aid:al?al.id:'',prev:L.prev,src:'foto',salvo:false};L.hi.toBlob(b=>{f.zoom=b},'image/jpeg',.88);
-      if(S.auto!==false&&al&&!L.duv.length&&(L.ver||p.versoes.length===1)&&!p.res[al.id])guardar(f,p);
+      let tt=t,tFonte='foco';if(L.tcod!=null){const ach=turmasDe(p).find(x=>hash7(x.id)===L.tcod);if(ach){tt=ach;tFonte='lida'}else tFonte='outra'}
+      const al=tt&&L.num!=null?tt.alunos.find(a=>a.n===L.num):null;
+      const outraProva=L.pcod!=null&&L.pcod!==hash7(p.id);
+      const f={tid:tt?tt.id:p.turmaId,tFonte,outraProva,nome:pg.nome,m:L.m,duv:L.duv,num:L.num,ver:L.ver||p.versoes[0].nome,verLida:!!L.ver,aid:al?al.id:'',prev:L.prev,src:'foto',salvo:false};L.hi.toBlob(b=>{f.zoom=b},'image/jpeg',.88);
+      if(S.auto!==false&&al&&!L.duv.length&&tFonte!=='outra'&&!outraProva&&(L.ver||p.versoes.length===1)&&!p.res[al.id])guardar(f,p);
       fila.unshift(f)}}
+  {const nv=fila.slice(0,fila.length-n0);if(nv.some(f=>!f.erro&&f.tid&&f.tid!==p.turmaId))S.filaFiltro='todas'}
   render();const novos=fila.slice(0,fila.length-n0);const err=novos.filter(f=>f.erro).length,pend=novos.filter(f=>!f.erro&&!f.salvo).length,ok=novos.filter(f=>f.salvo).length;
   const det=novos.filter(f=>!f.erro&&f.duv.length).slice(0,3).map(f=>{const tt=turma(f.tid),al=tt&&tt.alunos.find(a=>a.id===f.aid);return(al?al.nome.split(' ').slice(0,2).join(' '):f.nome)+': '+f.duv.slice(0,4).map(d=>'Q'+(d.q+1)+' '+d.t).join(', ')}).join(' · ');
-  avisa(pend?'Confira antes de guardar':'Leitura concluída',ok+' guardada(s) automaticamente'+(pend?', '+pend+' para conferir':'')+(err?', '+err+' não lida(s) — veja o motivo no cartão':'')+'.'+(det?' Olhe na folha: '+det+(novos.filter(f=>!f.erro&&f.duv.length).length>3?'…':''):''),null,!!pend);if(!pend)checaTodos(p)}
+  avisa(pend?'Confira antes de guardar':'Leitura concluída',ok+' guardada(s) automaticamente'+(pend?', '+pend+' para conferir':'')+(err?', '+err+' não lida(s) — veja o motivo no cartão':'')+'.'+(()=>{const o=novos.filter(f=>!f.erro&&f.tid&&f.tid!==p.turmaId);return o.length?' '+o.length+' folha(s) eram de outra turma ('+[...new Set(o.map(f=>(turma(f.tid)||{}).codigo))].join(', ')+') e já foram ligadas a ela.':''})()+(det?' Olhe na folha: '+det+(novos.filter(f=>!f.erro&&f.duv.length).length>3?'…':''):''),null,!!pend);if(!pend)checaTodos(p)}
 function bindFila(p){
   fila.forEach((f,i)=>{const cv=document.querySelector(`[data-c="${i}"]`);if(cv&&f.prev){const c=cv.getContext('2d');c.drawImage(f.prev,0,0);desenhaCorrecao(cv,p,{v:f.ver,m:f.m,d:[]},f.duv);cv.onclick=()=>abreZoom(f,p)}});
   document.querySelectorAll('[data-ff]').forEach(b=>b.onclick=()=>{S.filaFiltro=b.dataset.ff;save();render()});
   document.querySelectorAll('[data-zo]').forEach(b=>b.onclick=()=>abreZoom(fila[+b.dataset.zo],p));
   document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{fila.splice(+b.dataset.fx,1);render()});
+  document.querySelectorAll('[data-ft]').forEach(e=>e.onchange=()=>{const f=fila[e.dataset.ft],nt=turma(e.target.value);f.tid=nt.id;f.tFonte='manual';const al=f.num!=null?nt.alunos.find(a=>a.n===f.num):null;f.aid=al?al.id:'';f.salvo=false;render();toast(al?'Turma trocada: nº '+f.num+' = '+al.nome:'Turma trocada. Escolha o aluno.')});
   document.querySelectorAll('[data-fa]').forEach(e=>e.onchange=()=>{const f=fila[e.dataset.fa];f.aid=e.value;f.salvo=false;render()});
   document.querySelectorAll('[data-fv]').forEach(e=>e.onchange=()=>{const f=fila[e.dataset.fv];f.ver=e.value;f.salvo=false;render()});
   document.querySelectorAll('[data-fm]').forEach(e=>e.onchange=()=>{const f=fila[e.dataset.fm];const old=f.m;f.m=marcasDe(e.value,p.nQ).map((x,k)=>x==='**'?(old[k]&&old[k].length>1?old[k]:'**'):x);f.duv=f.duv.filter(d=>f.m[d.q]===old[d.q]);f.salvo=false;render()});
