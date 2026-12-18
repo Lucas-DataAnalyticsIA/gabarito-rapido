@@ -961,7 +961,7 @@ function vResultados(){const p=prova();if(!p)return`<h2>Notas e análise</h2><di
   const campoN={nota1:'Parcial 1',nota2:'Parcial 2',nota3:'Parcial 3',notaInstitucional:'Nota Institucional'}[p.campo]||'Parcial 1';
   const sub=subDe('resultados','notas');const multi=turmasDe(p).length>1;const EAll=multi?estat(p,true):null;const EA=multi&&S.anaAll?EAll:E;
   const nf=L.filter(x=>x.c).length;
-  const T=tiles('resultados',[['notas','lista','Notas da turma',nf+' de '+(t?t.alunos.length:0)+' com prova · planilha'],['analise','doc','Análise dos itens','Dificuldade, discriminação, distratores'],['portal','backup','Lançar no Portal','Preencher a coluna '+campoN]],sub);
+  const T=tiles('resultados',[['notas','lista','Notas da turma',nf+' de '+(t?t.alunos.length:0)+' com prova · planilha'],['analise','doc','Análise dos itens','Dificuldade, discriminação, distratores'],['portal','backup','Lançar no Portal','Prévia em PDF para os alunos e coluna '+campoN]],sub);
   const ST=E?`<div class="stats"><div class="stat"><b>${fmt(E.media)}</b><span>média da turma</span></div><div class="stat"><b>${fmt(E.med)}</b><span>mediana</span></div><div class="stat"><b>${fmt(E.dp)}</b><span>desvio-padrão</span></div><div class="stat"><b>${fmt(E.min)}–${fmt(E.max)}</b><span>menor e maior nota</span></div><div class="stat"><b>${E.n}/${t?t.alunos.length:0}</b><span>corrigidos</span></div><div class="stat"><b>${E.kr==null?'–':fmt(E.kr,2)}</b><span>confiabilidade (KR-20)</span></div></div>`:'';
   return `<h2>Notas e análise · ${esc(p.titulo)}</h2>${ST}${T}
   ${sub==='notas'?`  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Notas por aluno</h3><div class="row"><button class="pri" id="xls">Baixar planilha (.xlsx)</button></div></div>
@@ -975,7 +975,12 @@ function vResultados(){const p=prova();if(!p)return`<h2>Notas e análise</h2><di
   <div class="scroll"><table class="stack"><thead><tr><th class="n">Questão</th><th>Gabarito</th><th class="n">Acerto</th><th>Respostas</th><th class="n">Discrim.</th><th class="n">Ponto-biss.</th><th>Alertas</th></tr></thead><tbody>
   ${EA.itens.map(it=>{const keys=Object.keys(it.dist).sort();return`<tr><td class="n">${it.q+1}</td><td class="mono">${esc(it.gab||'–')}</td><td class="n">${fmt(it.pd*100,0)}%</td>
   <td><div class="bar" title="${esc(keys.map(k=>k+': '+it.dist[k]).join(' · '))}"><i style="width:${it.pd*100}%;background:var(--ok)"></i><i style="width:${(1-it.pd)*100}%;background:var(--red);opacity:.55"></i></div><span class="small mute">${esc(keys.map(k=>k+' '+it.dist[k]).join(' · '))}</span></td>
-  <td class="n">${fmt(it.disc,2)}</td><td class="n">${it.rpb==null?'–':fmt(it.rpb,2)}</td><td>${it.al.map(([s,c])=>`<span class="pill ${c}">${esc(s)}</span>`).join(' ')||'<span class="small mute">ok</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`:'<div class="card">Ainda não há provas corrigidas para analisar.</div>'):`  <div class="card"><h3>Lançar no Portal Universitas</h3><p class="small">Uma página não consegue preencher outro site sozinha. Por isso o lançamento usa um <b>atalho de favoritos</b> no seu navegador (Chrome, Edge…): na página de Lançamento de Notas do Portal ele abre um painel, encontra cada aluno pela matrícula ou pelo nome e preenche a coluna escolhida (${campoN}).</p>
+  <td class="n">${fmt(it.disc,2)}</td><td class="n">${it.rpb==null?'–':fmt(it.rpb,2)}</td><td>${it.al.map(([s,c])=>`<span class="pill ${c}">${esc(s)}</span>`).join(' ')||'<span class="small mute">ok</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`:'<div class="card">Ainda não há provas corrigidas para analisar.</div>'):`  <div class="card"><h3>Prévia das notas para os alunos (PDF)</h3><p class="small">Um PDF para enviar à turma <b>antes</b> de lançar no Portal: cada aluno confere a própria nota pela <b>matrícula</b>, sem nomes — ninguém vê a nota do colega pelo nome. Alunos sem matrícula aparecem pelo nº na chamada.</p>
+  <div class="grid">${turmasDe(p).length>1?`<div><label for="pvT">Turmas</label><select id="pvT"><option value="">Só ${esc(t?t.codigo:'')}</option><option value="todas">Todas (uma página por turma)</option></select></div>`:''}
+   <div><label for="pvAus">Quem não tem prova registrada</label><select id="pvAus"><option value="mostrar">Aparece como “sem prova”</option><option value="ocultar">Não aparece</option></select></div></div>
+  <div style="margin-top:12px"><label for="pvObs">Recado para os alunos (sai no PDF)</label><textarea id="pvObs" style="min-height:70px">${esc(p.obsPrevia!=null?p.obsPrevia:'Confira sua nota pela matrícula. Pedidos de revisão devem ser feitos com o professor até __/__, antes do lançamento no Portal.')}</textarea></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="pvGo" ${Object.keys(p.res||{}).length?'':'disabled'}>Gerar PDF da prévia</button><span class="small mute">Colunas: matrícula · objetiva${(p.disc||[]).length?' · '+p.disc.map(d=>esc(d.nome)).join(' · '):''} · nota final</span></div></div>
+  <div class="card"><h3>Lançar no Portal Universitas</h3><p class="small">Uma página não consegue preencher outro site sozinha. Por isso o lançamento usa um <b>atalho de favoritos</b> no seu navegador (Chrome, Edge…): na página de Lançamento de Notas do Portal ele abre um painel, encontra cada aluno pela matrícula ou pelo nome e preenche a coluna escolhida (${campoN}).</p>
   <ol class="steps small"><li><b>Uma vez só:</b> arraste o botão dourado “📝 Gabarito Rápido” para a barra de favoritos (Ctrl+Shift+B mostra a barra). Se não der para arrastar: clique em “Copiar código do atalho”, crie um favorito qualquer e cole o código no campo do endereço (URL).<div class="row" style="margin-top:8px"><a class="bm" id="bmLink" href="#" title="Arraste para a barra de favoritos">📝 Gabarito Rápido</a><button id="bmCopy">Copiar código do atalho</button></div></li>
   <li>Aqui, clique em <b>Copiar notas desta prova</b>.<div class="row" style="margin-top:8px"><button class="pri" id="cpNotas" ${E?'':'disabled'}>Copiar notas desta prova</button></div></li>
   <li>No Portal, abra <b>Lançamento de Notas</b>, escolha a turma ${esc(t?t.codigo:'')} e a avaliação, e clique no favorito. Cole as notas no painel e clique em <b>Preencher notas</b>.</li>
@@ -987,6 +992,32 @@ const bookmarklet='javascript:'+encodeURIComponent(BOOK);
 function dadosPortal(p){const t=turma(p.turmaId);const campoN={nota1:'Parcial 1',nota2:'Parcial 2',nota3:'Parcial 3',notaInstitucional:'Nota Institucional'}[p.campo];
   return 'GABARITO-RAPIDO:'+JSON.stringify({prova:p.titulo+(t?' · '+t.codigo:''),campo:p.campo,campoNome:campoN,alunos:linhas(p).map(({a,c})=>({nome:a.nome,mat:a.mat||'',nota:c?Number(c.total.toFixed(2)):null}))})}
 async function copiar(txt,msg){try{await Promise.race([navigator.clipboard.writeText(txt),new Promise((_,r)=>setTimeout(r,1500))]);toast(msg)}catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();toast(ok?msg:'Não consegui copiar automaticamente.')}}
+
+async function previaPDF(p,todas,ocultar){await loadScript(LIB.pdf);const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+  const TT=todas?turmasDe(p):[turma(p.turmaId)].filter(Boolean),D=p.disc||[],obs=(p.obsPrevia!=null?p.obsPrevia:'').trim();
+  const cols=[['Matrícula',38,'l'],['Objetiva ('+fmt(Number(p.valor))+')',30,'r'],...D.map(d=>[(d.nome.length>16?d.nome.slice(0,15)+'…':d.nome)+' ('+fmt(Number(d.max))+')',Math.max(24,Math.min(34,120/Math.max(1,D.length))),'r']),['Nota final',26,'r']];
+  const W=cols.reduce((x,c)=>x+c[1],0),x0=(210-W)/2,campo={nota1:'Parcial 1',nota2:'Parcial 2',nota3:'Parcial 3',notaInstitucional:'Nota Institucional'}[p.campo]||'';
+  const txt=(t,x,y,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||10);doc.setTextColor(...(o.c||[20,24,33]));doc.text(String(t),x,y,{align:o.a||'left'})};
+  const agora=new Date(),dataG=String(agora.getDate()).padStart(2,'0')+'/'+String(agora.getMonth()+1).padStart(2,'0')+'/'+agora.getFullYear();
+  let pg=0;
+  TT.forEach((t,ti)=>{
+    const L=linhas(p,true).filter(x=>x.t===t).filter(x=>!(ocultar&&!x.c)).map(x=>({id:x.a.mat?String(x.a.mat):'Nº '+String(x.a.n).padStart(2,'0'),c:x.c,r:x.r})).sort((a,b)=>a.id.localeCompare(b.id,'pt-BR',{numeric:true}));
+    const cab=()=>{if(pg++)doc.addPage();doc.setFillColor(4,21,39);doc.rect(0,0,210,30,'F');doc.setFillColor(195,147,30);doc.rect(0,30,210,1.2,'F');
+      txt('Prévia de notas',18,13,{b:1,s:17,c:[255,255,255]});txt((p.titulo||'Avaliação')+(campo?' · '+campo:''),18,20.5,{s:10.5,c:[201,214,227]});
+      txt([p.disciplina,'Turma '+t.codigo].filter(Boolean).join(' · '),18,26,{s:9.5,c:[201,214,227]});txt('Gerado em '+dataG,192,13,{s:9,a:'right',c:[201,214,227]});if(p.professor)txt(p.professor,192,20.5,{s:9,a:'right',c:[201,214,227]});
+      let y=40;if(obs){doc.setFillColor(253,243,225);const ls=doc.splitTextToSize(obs,170);doc.setFont('helvetica','normal');doc.setFontSize(9.5);const h=ls.length*4.4+5;doc.roundedRect(20,y-4.5,170,h,2,2,'F');doc.setTextColor(120,72,0);doc.text(ls,24,y);y+=h+3}
+      doc.setFillColor(238,244,248);doc.rect(x0,y-5,W,8,'F');let x=x0;cols.forEach(([n,w,a])=>{txt(n,a==='r'?x+w-3:x+3,y,{b:1,s:9,a:a==='r'?'right':'left',c:[2,71,111]});x+=w});return y+7};
+    let y=cab();
+    L.forEach((l,i)=>{if(y>275){y=cab()}if(i%2){doc.setFillColor(249,250,251);doc.rect(x0,y-4.6,W,7,'F')}
+      let x=x0;const vals=[l.id,l.c?fmt(l.c.obj,2):'—',...D.map((_,j)=>{const v=l.r&&l.r.d?l.r.d[j]:'';return l.c?(v===''||v==null?'—':fmt(Number(v),2)):'—'}),l.c?fmt(l.c.total):'sem prova'];
+      vals.forEach((v,k)=>{const[,w,a]=cols[k];const fin=k===vals.length-1;txt(v,a==='r'?x+w-3:x+3,y,{s:10,b:fin&&l.c,a:a==='r'?'right':'left',c:!l.c?[150,150,150]:[20,24,33]});x+=w});
+      doc.setDrawColor(227,232,238);doc.setLineWidth(.2);doc.line(x0,y+2.4,x0+W,y+2.4);y+=7});
+    const C=L.filter(l=>l.c).map(l=>l.c.total);if(y>281)y=cab();y+=2;
+    txt(C.length?'Média da turma: '+fmt(C.reduce((a,b)=>a+b,0)/C.length)+'  ·  '+C.length+' aluno(s) com prova'+(L.length>C.length?'  ·  '+(L.length-C.length)+' sem prova':''):'Nenhuma prova registrada nesta turma.',x0,y,{s:9.5,c:[91,107,124]});
+    txt('Notas sujeitas a revisão até o lançamento no Portal. Documento sem nomes: identifique-se pela matrícula.',105,290,{s:8,a:'center',c:[140,140,140]});
+  });
+  const nome=('Previa de notas '+(p.titulo||'')+' '+(TT.length>1?TT.length+' turmas':(TT[0]?TT[0].codigo:''))).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
+  await saveFile(nome,doc.output('arraybuffer'))}
 async function planilha(p){await loadScript(LIB.xlsx);const X=window.XLSX,t=turma(p.turmaId),L=linhas(p,true),E=estat(p,true),TT=turmasDe(p);
   const campoH={nota1:'Parcial 1',nota2:'Parcial 2',nota3:'Parcial 3',notaInstitucional:'Inst. 1'}[p.campo]||'Parcial 1';
   const wb=X.utils.book_new();const usados=new Set();
@@ -1004,6 +1035,7 @@ BIND.resultados=()=>{const p=prova();if(!p)return;
     const row=e.closest('tr'),y=window.scrollY,id=e.dataset.a,j=e.dataset.j;render();window.scrollTo(0,y);const nx=document.querySelector(`input.disc[data-a="${id}"][data-j="${j}"]`)?.closest('tr')?.nextElementSibling?.querySelector(`input.disc[data-j="${j}"]`);if(nx)nx.focus()});
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='confirmar';return}delete p.res[b.dataset.rm];save();render()});
   const xl=$('#xls');if(xl)xl.onclick=async e=>{e.target.disabled=true;try{await planilha(p)}catch(x){toast(x.message||'Não foi possível gerar a planilha.')}e.target.disabled=false};
+  const pv=$('#pvGo');if(pv){$('#pvObs').onchange=e=>{p.obsPrevia=e.target.value;save()};pv.onclick=async()=>{p.obsPrevia=$('#pvObs').value;save();pv.disabled=true;pv.textContent='Gerando…';try{await previaPDF(p,$('#pvT')&&$('#pvT').value==='todas',$('#pvAus').value==='ocultar');avisa('Prévia gerada','Envie o PDF à turma. Depois do prazo de revisão, lance as notas no Portal com o atalho abaixo.')}catch(e){toast('Não foi possível gerar o PDF.')}pv.disabled=false;pv.textContent='Gerar PDF da prévia'}}
   if(!$('#bmLink'))return;
   $('#bmLink').setAttribute('href',bookmarklet);$('#bmLink').onclick=e=>{e.preventDefault();toast('Arraste este botão para a barra de favoritos.')};
   $('#bmCopy').onclick=()=>copiar(bookmarklet,'Código do atalho copiado.');
