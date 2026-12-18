@@ -964,8 +964,8 @@ function vResultados(){const p=prova();if(!p)return`<h2>Notas e análise</h2><di
   const T=tiles('resultados',[['notas','lista','Notas da turma',nf+' de '+(t?t.alunos.length:0)+' com prova · planilha'],['analise','doc','Análise dos itens','Dificuldade, discriminação, distratores'],['portal','backup','Lançar no Portal','Prévia em PDF para os alunos e coluna '+campoN]],sub);
   const ST=E?`<div class="stats"><div class="stat"><b>${fmt(E.media)}</b><span>média da turma</span></div><div class="stat"><b>${fmt(E.med)}</b><span>mediana</span></div><div class="stat"><b>${fmt(E.dp)}</b><span>desvio-padrão</span></div><div class="stat"><b>${fmt(E.min)}–${fmt(E.max)}</b><span>menor e maior nota</span></div><div class="stat"><b>${E.n}/${t?t.alunos.length:0}</b><span>corrigidos</span></div><div class="stat"><b>${E.kr==null?'–':fmt(E.kr,2)}</b><span>confiabilidade (KR-20)</span></div></div>`:'';
   return `<h2>Notas e análise · ${esc(p.titulo)}</h2>${ST}${T}
-  ${sub==='notas'?`  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Notas por aluno</h3><div class="row"><button class="pri" id="xls">Baixar planilha (.xlsx)</button></div></div>
-  <p class="small mute">Digite as notas das discursivas direto na tabela. A planilha sai com uma aba “${esc(t?t.codigo:'Turma')}” (Nome + ${campoN}) e abas de detalhe e de análise dos itens.</p>
+  ${sub==='notas'?`  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Notas por aluno</h3><div class="row"><button class="pri" id="xls">Baixar planilha desta turma</button><button id="xlsG">Todas as turmas (uma aba por turma)</button></div></div>
+  <p class="small mute">Digite as notas das discursivas direto na tabela. <b>Desta turma:</b> aba “${esc(t?t.codigo:'Turma')}” (Nome + ${campoN}), detalhe, discursivas e análise dos itens. <b>Todas as turmas:</b> uma aba por turma com as colunas Parcial 1, 2, 3 e Inst. 1 de todas as provas cadastradas, mais uma aba Resumo.</p>
   <div class="scroll"><table class="stack"><thead><tr><th class="n">Nº</th><th>Aluno</th><th>Versão</th><th class="n">Acertos</th><th class="n">Objetiva</th>${(p.disc||[]).map(d=>`<th class="n">${esc(d.nome)} <span class="mute">(${fmt(d.max)})</span></th>`).join('')}<th class="n">Nota final</th><th>Respostas</th></tr></thead>
   <tbody>${L.map(({a,r,c})=>`<tr><td class="n">${a.n}</td><td>${esc(a.nome)}</td><td>${c?esc(c.v):'<span class="pill p-warn">sem prova</span>'}</td><td class="n">${c?c.ac+'/'+p.nQ:''}</td><td class="n">${c?fmt(c.obj,2):''}</td>
   ${(p.disc||[]).map((d,j)=>`<td class="n">${r?`<input class="disc" type="text" inputmode="decimal" autocomplete="off" data-a="${a.id}" data-j="${j}" value="${r.d&&r.d[j]!=null&&r.d[j]!==''?String(r.d[j]).replace('.',','):''}" aria-label="${esc(d.nome)} de ${esc(a.nome)}">`:''}</td>`).join('')}
@@ -1018,7 +1018,21 @@ async function previaPDF(p,todas,ocultar){await loadScript(LIB.pdf);const {jsPDF
   });
   const nome=('Previa de notas '+(p.titulo||'')+' '+(TT.length>1?TT.length+' turmas':(TT[0]?TT[0].codigo:''))).replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim()+'.pdf';
   await saveFile(nome,doc.output('arraybuffer'))}
-async function planilha(p){await loadScript(LIB.xlsx);const X=window.XLSX,t=turma(p.turmaId),L=linhas(p,true),E=estat(p,true),TT=turmasDe(p);
+
+async function planilhaGeral(){await loadScript(LIB.xlsx);const X=window.XLSX;const ORDEM=[['nota1','Parcial 1'],['nota2','Parcial 2'],['nota3','Parcial 3'],['notaInstitucional','Inst. 1']];
+  const reais=S.turmas.filter(t=>!t.demo).length?S.turmas.filter(t=>!t.demo):S.turmas;const wb=X.utils.book_new(),usados=new Set(),resumo=[['Turma','Avaliação','Prova','Corrigidos']];let abas=0;
+  reais.forEach(t=>{const provs=S.provas.filter(p=>turmasDe(p).some(x=>x.id===t.id));if(!provs.length)return;
+    const porCampo={};provs.forEach(p=>{const n=t.alunos.filter(a=>p.res[a.id]).length;if(!porCampo[p.campo]||n>=porCampo[p.campo].n)porCampo[p.campo]={p,n}});
+    const cols=ORDEM.filter(([k])=>porCampo[k]);if(!cols.length)return;
+    const rows=[['Nome',...cols.map(c=>c[1])],...t.alunos.map(a=>[a.nome,...cols.map(([k])=>{const p=porCampo[k].p,r=p.res[a.id];return r?corrige(p,r).total:'-'})])];
+    let aba=(t.codigo||'Turma').replace(/[\\\/?*\[\]:]/g,'').slice(0,31)||'Turma';while(usados.has(aba))aba=aba.slice(0,28)+'_'+usados.size;usados.add(aba);
+    const sh=X.utils.aoa_to_sheet(rows);sh['!cols']=[{wch:38},...cols.map(()=>({wch:12}))];X.utils.book_append_sheet(wb,sh,aba);abas++;
+    cols.forEach(([k,n])=>resumo.push([t.codigo,n,porCampo[k].p.titulo,porCampo[k].n+' de '+t.alunos.length]))});
+  if(!abas)return toast('Ainda não há provas ligadas às turmas.');
+  const rs=X.utils.aoa_to_sheet(resumo);rs['!cols']=[{wch:22},{wch:14},{wch:36},{wch:14}];X.utils.book_append_sheet(wb,rs,'Resumo');
+  await saveFile(('Notas de todas as turmas '+hoje().split('-').reverse().join('-')).trim()+'.xlsx',X.write(wb,{type:'array',bookType:'xlsx'}));
+  avisa('Planilha geral pronta',abas+' turma(s), uma por aba, com uma coluna para cada avaliação (Parcial 1, 2, 3 e Inst. 1). A aba Resumo mostra de qual prova veio cada coluna.',null,true)}
+async function planilha(p){await loadScript(LIB.xlsx);const X=window.XLSX,t=turma(p.turmaId),L=linhas(p,false),E=estat(p,false),TT=[t].filter(Boolean);
   const campoH={nota1:'Parcial 1',nota2:'Parcial 2',nota3:'Parcial 3',notaInstitucional:'Inst. 1'}[p.campo]||'Parcial 1';
   const wb=X.utils.book_new();const usados=new Set();
   TT.forEach(tt=>{let aba=(tt.codigo||'Turma').replace(/[\\\/?*\[\]:]/g,'').slice(0,31)||'Turma';while(usados.has(aba))aba=aba.slice(0,28)+'_'+usados.size;usados.add(aba);const s1=X.utils.aoa_to_sheet([['Nome',campoH],...L.filter(x=>x.t===tt).map(({a,c})=>[a.nome,c?c.total:'-'])]);s1['!cols']=[{wch:38},{wch:12}];X.utils.book_append_sheet(wb,s1,aba)});
@@ -1034,6 +1048,7 @@ BIND.resultados=()=>{const p=prova();if(!p)return;
   document.querySelectorAll('input.disc').forEach(e=>e.onchange=()=>{const r=p.res[e.dataset.a];const d=p.disc[e.dataset.j];const raw=e.value.trim().replace(',','.');if(raw!==''&&isNaN(Number(raw))){toast('Nota inválida: use números, como 1,5.');e.value='';return}let v=raw===''?'':Math.max(0,Math.min(Number(d.max),Number(raw)));if(v!==''&&Number(raw)>Number(d.max))toast('Limitado ao valor máximo da questão ('+fmt(Number(d.max))+').');r.d=r.d||[];r.d[e.dataset.j]=v;save();
     const row=e.closest('tr'),y=window.scrollY,id=e.dataset.a,j=e.dataset.j;render();window.scrollTo(0,y);const nx=document.querySelector(`input.disc[data-a="${id}"][data-j="${j}"]`)?.closest('tr')?.nextElementSibling?.querySelector(`input.disc[data-j="${j}"]`);if(nx)nx.focus()});
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='confirmar';return}delete p.res[b.dataset.rm];save();render()});
+  const xg=$('#xlsG');if(xg)xg.onclick=async e=>{e.target.disabled=true;try{await planilhaGeral()}catch(x){toast(x.message||'Não foi possível gerar a planilha.')}e.target.disabled=false};
   const xl=$('#xls');if(xl)xl.onclick=async e=>{e.target.disabled=true;try{await planilha(p)}catch(x){toast(x.message||'Não foi possível gerar a planilha.')}e.target.disabled=false};
   const pv=$('#pvGo');if(pv){$('#pvObs').onchange=e=>{p.obsPrevia=e.target.value;save()};pv.onclick=async()=>{p.obsPrevia=$('#pvObs').value;save();pv.disabled=true;pv.textContent='Gerando…';try{await previaPDF(p,$('#pvT')&&$('#pvT').value==='todas',$('#pvAus').value==='ocultar');avisa('Prévia gerada','Envie o PDF à turma. Depois do prazo de revisão, lance as notas no Portal com o atalho abaixo.')}catch(e){toast('Não foi possível gerar o PDF.')}pv.disabled=false;pv.textContent='Gerar PDF da prévia'}}
   if(!$('#bmLink'))return;
